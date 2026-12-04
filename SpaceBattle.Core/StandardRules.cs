@@ -8,11 +8,11 @@ public sealed class Flight : IFlight
     {
         var heading = ship.Heading + Math.Clamp(input.Turn, -1, 1) * 3f * seconds;
         var direction = new Vector2(MathF.Cos(heading), MathF.Sin(heading));
-        var position = ship.Position;
+        var velocity = ship.Velocity;
         if (input.Thrust)
-            position += direction * (80f * seconds);
+            velocity += direction * (80f * seconds);
 
-        return ship with { Heading = heading, Position = position };
+        return ship with { Heading = heading, Velocity = velocity, Position = ship.Position + velocity * seconds };
     }
 }
 

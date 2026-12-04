@@ -5,9 +5,9 @@ namespace SpaceBattle.Core;
 public sealed class Match(Ship first, Ship second, IFlight flight, IWeapon weapon, IHitTest hitTest)
 {
     public const float StepSeconds = 0.05f;
-    private Ship _first = first.Health > 0 ? first : throw new ArgumentOutOfRangeException(nameof(first));
-    private Ship _second = second.Health > 0 && second.Id != first.Id
-        ? second : throw new ArgumentException("The second ship must be alive and have a distinct ID.", nameof(second));
+    private Ship _first = first.Health > 0 && first.Shield >= 0 ? first : throw new ArgumentOutOfRangeException(nameof(first));
+    private Ship _second = second.Health > 0 && second.Shield >= 0 && second.Id != first.Id
+        ? second : throw new ArgumentException("The second ship must be alive, have a nonnegative shield and have a distinct ID.", nameof(second));
     private readonly List<Projectile> _projectiles = [];
     private float _firstCooldown;
     private float _secondCooldown;
@@ -35,8 +35,10 @@ public sealed class Match(Ship first, Ship second, IFlight flight, IWeapon weapo
 
             if (target.Health > 0 && hitTest.FindImpact(shot.Position, nextPosition, target) is not null)
             {
-                target = target with { Health = target.Health - 1 };
-                hits.Add(new Hit(shot.OwnerId, target.Id, target.Health));
+                target = target.Shield > 0
+                    ? target with { Shield = target.Shield - 1 }
+                    : target with { Health = target.Health - 1 };
+                hits.Add(new Hit(shot.OwnerId, target.Id, target.Health, target.Shield));
                 _projectiles.RemoveAt(index);
             }
             else if (shot.SecondsLeft <= StepSeconds)
