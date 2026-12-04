@@ -1,0 +1,15 @@
+:root { color-scheme: dark; font: 100% system-ui; background: #0c1220; color: #e9efff; }
+body { margin: 0; }
+main { max-width: 880px; margin: auto; padding: 24px; }
+h1 { margin: 0 0 18px; }
+form, .controls, .score { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.score { justify-content: space-between; margin-bottom: 8px; }
+#first { color: #71e5e0; }
+#second { color: #ffad87; }
+button, input { font: inherit; padding: 8px 12px; border: 1px solid #547096; border-radius: 7px; }
+button { color: #f3f8ff; background: #203955; cursor: pointer; touch-action: none; }
+button:disabled { opacity: .6; cursor: default; }
+input { width: 7ch; text-transform: uppercase; }
+canvas { display: block; width: 100%; height: auto; background: #070e1b; border: 1px solid #395175; border-radius: 9px; }
+.controls { margin-top: 14px; }
+.help { color: #afbed6; }

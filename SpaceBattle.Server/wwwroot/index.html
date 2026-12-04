@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Космическая дуэль</title>
+<link rel="stylesheet" href="/arena.css">
+<script src="/arena.js" defer></script>
+</head>
+<body>
+<main>
+<h1>Космическая дуэль</h1>
+<form id="lobby">
+<button id="create" type="button">Создать комнату</button>
+<label>Код комнаты <input id="code" maxlength="6" autocomplete="off" spellcheck="false" pattern="[a-fA-F0-9]{6}" required></label>
+<button>Войти</button>
+</form>
+<p id="status" role="status">Создайте комнату или введите код друга.</p>
+<div class="score"><span id="first">Корабль 1</span><span id="second">Корабль 2</span></div>
+<canvas id="arena" width="800" height="480" aria-label="Арена космической дуэли"></canvas>
+<div class="controls">
+<button data-key="KeyA" aria-label="Поворот влево">A</button>
+<button data-key="KeyW" aria-label="Тяга">W</button>
+<button data-key="KeyD" aria-label="Поворот вправо">D</button>
+<button data-key="Space">Огонь</button>
+<button id="ready" hidden>Реванш</button>
+</div>
+<p class="help">W — тяга · A/D — поворот · пробел — огонь</p>
+</main>
+</body>
+</html>
