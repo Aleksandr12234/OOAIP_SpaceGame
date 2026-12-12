@@ -5,19 +5,20 @@
 
 ## Структура
 
-- `Common/CodeGen` — генератор C# и регистраций фабрик.
-- `SpaceBattle.Lib/GameCore` — команды, состояние игры и очередь.
-- `SpaceBattle.Lib/Scopes` — скоупы и разрешение зависимостей.
-- `SpaceBattle.Lib/CodeGen` — текстовые схемы адаптеров и фабрик.
-- `SpaceBattle.Lib/Server` — отдельный HTTP-проект.
-- `SpaceBattle.Tests` — автоматические проверки.
+- `Common` — отдельные проекты генератора и HTTP-сервера.
+- `SpaceBattle.Lib` — игровая библиотека. `Action` содержит игровые действия,
+  `Command` — их фабрики и выполнение в скоупе, `DataType` — модель корабля
+  и схему адаптеров, `GameCore` — инициализацию и очередь игры,
+  `Interfaces` — контракты, `Strategies` — стратегию движения и IoC.
+- `SpaceBattle.Tests` — проверки по тем же ролям.
+- `Collision` в обоих проектах описывает место будущей реализации столкновений.
 
 ## Запуск из терминала VS Code
 
 ```powershell
 dotnet build Project.sln -m:1
 dotnet run --no-build --project SpaceBattle.Tests
-dotnet run --no-build --project SpaceBattle.Lib/Server --urls http://127.0.0.1:5080
+dotnet run --no-build --project Common/Server --urls http://127.0.0.1:5080
 ```
 
 После запуска сервера выполните во втором терминале:
@@ -52,8 +53,8 @@ Invoke-RestMethod $route -Method Post -ContentType application/json -Body $move
 4. **Scope** ищет команду и стратегию в игровом скоупе, затем в родительском.
    Таблицы регистраций копируются при создании и дальше используются для чтения.
    Изменяемые корабли принадлежат только потоку своей игры.
-5. **Battle.CodeGen** перед компиляцией читает `ShipAdapters.txt` и
-   `CommandFactories.txt`. В `SpaceBattle.Lib/obj/Debug/net8.0/ShipAdapters.g.cs`
+5. **Battle.CodeGen** перед компиляцией читает `DataType/ShipAdapters.txt` и
+   `Command/CommandFactories.txt`. В `SpaceBattle.Lib/obj/Debug/net8.0/ShipAdapters.g.cs`
    появляются адаптеры, фабрика адаптеров и таблица регистрации фабрик команд.
    `MoveShip` принимает `IMovable` и `IMovement`, а `RotateShip`
    использует только `IRotatable`. Сервер не работает со словарём корабля.

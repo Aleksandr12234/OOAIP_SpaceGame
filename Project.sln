@@ -7,7 +7,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpaceBattle.Lib", "SpaceBat
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Battle.CodeGen", "Common\CodeGen\Battle.CodeGen.csproj", "{01AE5DC4-CC9E-450F-813C-9B7E28505F07}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Battle.Server", "SpaceBattle.Lib\Server\Battle.Server.csproj", "{07CC6AD4-AEA5-47CD-AA82-DA38DC25DCEE}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Battle.Server", "Common\Server\Battle.Server.csproj", "{07CC6AD4-AEA5-47CD-AA82-DA38DC25DCEE}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpaceBattle.Tests", "SpaceBattle.Tests\SpaceBattle.Tests.csproj", "{82BA9911-CD85-4A64-95C3-F5F718C561D9}"
 EndProject
