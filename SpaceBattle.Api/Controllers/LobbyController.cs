@@ -2,7 +2,7 @@ namespace Battle.Api;
 
 [ApiController]
 [Route("games")]
-public sealed class LobbyController(GameRegistry games) : ControllerBase
+public sealed class LobbyController(RoomService games) : ControllerBase
 {
     [HttpPost]
     public IResult Create(CreateGame request) =>

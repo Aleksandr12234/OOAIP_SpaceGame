@@ -2,7 +2,7 @@ using System.Net.Http.Headers;
 
 namespace Battle.Api;
 
-public sealed class GameGateway(GameRegistry games, CommandDispatcher dispatcher)
+public sealed class GameGateway(RoomService games, ServerQueue dispatcher)
 {
     internal static string? BearerToken(HttpRequest request)
     {

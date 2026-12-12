@@ -1,7 +1,7 @@
 namespace Battle.Api;
 
 [ApiController]
-public sealed class HistoryController(GameRegistry games) : ControllerBase
+public sealed class HistoryController(RoomService games) : ControllerBase
 {
     [HttpGet("/games/{id:guid}/history")]
     public IResult Read(Guid id)
@@ -11,6 +11,6 @@ public sealed class HistoryController(GameRegistry games) : ControllerBase
 
         var account = Request.Headers.ContainsKey("Authorization") ? null : User.Identity?.Name;
         return session.Player(GameGateway.BearerToken(Request), account) is null
-            ? Results.Unauthorized() : Results.Ok(session.History());
+            ? Results.Unauthorized() : Results.Ok(BattleHistoryService.Read(session));
     }
 }

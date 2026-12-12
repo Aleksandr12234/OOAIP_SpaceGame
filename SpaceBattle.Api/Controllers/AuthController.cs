@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 namespace Battle.Api;
 
 [ApiController]
-public sealed class AuthController(Accounts accounts) : ControllerBase
+public sealed class AuthController(AuthService accounts) : ControllerBase
 {
     [HttpPost("/api/accounts")]
     public IResult Register(Credentials input) =>

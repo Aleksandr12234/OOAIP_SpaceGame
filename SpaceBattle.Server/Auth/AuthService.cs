@@ -1,14 +1,12 @@
 using System.Collections.Concurrent;
-using Microsoft.AspNetCore.Identity;
 
 namespace Battle.Server;
 
 public enum RegistrationResult { Created, Invalid, Duplicate }
 
-public sealed class Accounts
+public sealed class AuthService(PasswordHasher hasher)
 {
-    private readonly ConcurrentDictionary<string, string> _passwordHashes = new(StringComparer.OrdinalIgnoreCase);
-    private readonly PasswordHasher<string> _hasher = new();
+    private readonly ConcurrentDictionary<string, PlayerAccount> _players = new(StringComparer.OrdinalIgnoreCase);
 
     public RegistrationResult Register(string? username, string? password)
     {
@@ -16,7 +14,7 @@ public sealed class Accounts
             password is not { Length: >= 8 and <= 128 })
             return RegistrationResult.Invalid;
         var name = username.Trim();
-        return _passwordHashes.TryAdd(name, _hasher.HashPassword(name, password))
+        return _players.TryAdd(name, hasher.Create(name, password))
             ? RegistrationResult.Created : RegistrationResult.Duplicate;
     }
 
@@ -24,8 +22,8 @@ public sealed class Accounts
     {
         var name = username?.Trim();
         if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(password) || password.Length > 128 ||
-            !_passwordHashes.TryGetValue(name, out var hash) ||
-            _hasher.VerifyHashedPassword(name, hash, password) == PasswordVerificationResult.Failed)
+            !_players.TryGetValue(name, out var player) ||
+            !hasher.Verify(player, password))
             return null;
 
         return name;

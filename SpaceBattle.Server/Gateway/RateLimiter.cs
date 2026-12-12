@@ -1,6 +1,6 @@
 namespace Battle.Server;
 
-internal sealed class PlayerRequestLimit
+internal sealed class RateLimiter
 {
     private const int RequestsPerSecond = 40;
     private long _started = Environment.TickCount64;
