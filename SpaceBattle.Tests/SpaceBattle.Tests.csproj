@@ -5,5 +5,5 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-  <ItemGroup><ProjectReference Include="../Battle.Core/Battle.Core.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../SpaceBattle.Lib/SpaceBattle.Lib.csproj" /></ItemGroup>
 </Project>

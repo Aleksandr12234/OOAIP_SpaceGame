@@ -3,12 +3,21 @@
 Учебный проект на C# и .NET 8. Две игры могут работать одновременно, каждая
 со своей очередью команд, потоком, кораблями и стратегией движения.
 
+## Структура
+
+- `Common/CodeGen` — генератор C# и регистраций фабрик.
+- `SpaceBattle.Lib/GameCore` — команды, состояние игры и очередь.
+- `SpaceBattle.Lib/Scopes` — скоупы и разрешение зависимостей.
+- `SpaceBattle.Lib/CodeGen` — текстовые схемы адаптеров и фабрик.
+- `SpaceBattle.Lib/Server` — отдельный HTTP-проект.
+- `SpaceBattle.Tests` — автоматические проверки.
+
 ## Запуск из терминала VS Code
 
 ```powershell
-dotnet build Battle.sln -m:1
-dotnet run --no-build --project Battle.Checks
-dotnet run --no-build --project Battle.Server --urls http://127.0.0.1:5080
+dotnet build Project.sln -m:1
+dotnet run --no-build --project SpaceBattle.Tests
+dotnet run --no-build --project SpaceBattle.Lib/Server --urls http://127.0.0.1:5080
 ```
 
 После запуска сервера выполните во втором терминале:
@@ -44,12 +53,12 @@ Invoke-RestMethod $route -Method Post -ContentType application/json -Body $move
    Таблицы регистраций копируются при создании и дальше используются для чтения.
    Изменяемые корабли принадлежат только потоку своей игры.
 5. **Battle.CodeGen** перед компиляцией читает `ShipAdapters.txt` и
-   `CommandFactories.txt`. В `Battle.Core/obj/Debug/net8.0/ShipAdapters.g.cs`
+   `CommandFactories.txt`. В `SpaceBattle.Lib/obj/Debug/net8.0/ShipAdapters.g.cs`
    появляются адаптеры, фабрика адаптеров и таблица регистрации фабрик команд.
    `MoveShip` принимает `IMovable` и `IMovement`, а `RotateShip`
    использует только `IRotatable`. Сервер не работает со словарём корабля.
 
-`Battle.Checks` проверяет наследование и восстановление скоупов,
+`SpaceBattle.Tests` проверяет наследование и восстановление скоупов,
 порядок команд, работу сгенерированных адаптеров, независимость двух игр,
 завершение боя и обработку принятых команд при остановке потока.
 

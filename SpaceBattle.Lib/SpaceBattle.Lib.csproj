@@ -5,12 +5,13 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../Battle.CodeGen/Battle.CodeGen.csproj" ReferenceOutputAssembly="false" />
+    <Compile Remove="Server/**/*.cs" />
+    <ProjectReference Include="../Common/CodeGen/Battle.CodeGen.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <Target Name="GenerateAdapters" BeforeTargets="CoreCompile"
-          Inputs="ShipAdapters.txt;CommandFactories.txt;../Battle.CodeGen/bin/$(Configuration)/net8.0/Battle.CodeGen.dll"
+          Inputs="CodeGen/ShipAdapters.txt;CodeGen/CommandFactories.txt;../Common/CodeGen/bin/$(Configuration)/net8.0/Battle.CodeGen.dll"
           Outputs="$(IntermediateOutputPath)ShipAdapters.g.cs">
-    <Exec Command="dotnet &quot;../Battle.CodeGen/bin/$(Configuration)/net8.0/Battle.CodeGen.dll&quot; &quot;ShipAdapters.txt&quot; &quot;CommandFactories.txt&quot; &quot;$(IntermediateOutputPath)ShipAdapters.g.cs&quot;" />
+    <Exec Command="dotnet &quot;../Common/CodeGen/bin/$(Configuration)/net8.0/Battle.CodeGen.dll&quot; &quot;CodeGen/ShipAdapters.txt&quot; &quot;CodeGen/CommandFactories.txt&quot; &quot;$(IntermediateOutputPath)ShipAdapters.g.cs&quot;" />
   </Target>
   <Target Name="IncludeAdapters" BeforeTargets="CoreCompile" DependsOnTargets="GenerateAdapters">
     <ItemGroup><Compile Include="$(IntermediateOutputPath)ShipAdapters.g.cs" /></ItemGroup>
