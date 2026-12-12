@@ -1,0 +1,7 @@
+internal static class GeneratedCommandFactories
+{
+    public static Dictionary<string, object> Create() => new()
+    {
+{{Entries}}
+    };
+}

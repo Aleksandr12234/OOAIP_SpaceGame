@@ -68,8 +68,11 @@ Invoke-RestMethod $route -Method Post -ContentType application/json -Body $move
 
 1. В `SpaceBattle.Lib/DataType/Adapters/ShipAdapters.txt` найдите свойство `double X` контракта
    `IMovable`. Реальный интерфейс и класс хранения `ShipObject` лежат рядом.
-2. `SpaceBattle.Lib/Command/CodeGen/CodeGenerator.cs` генерирует свойства адаптера и фабрику
-   `ShipAdapterFactory`. Например, сеттер `X` вызывает `ship.Write(nameof(X), value)`.
+2. Откройте `SpaceBattle.Lib/Templates/property.txt`. Генератор подставляет
+   `double` вместо `{{Type}}` и `X` вместо `{{Name}}`. Сеттер вызывает
+   `ship.Write(nameof(X), value)`. В `Command/CodeGen/CodeGenerator.cs` видна
+   сборка свойств в класс адаптера и методов в фабрику `ShipAdapterFactory`.
+   Шаблоны входят в DLL генератора как ресурсы.
 3. `SpaceBattle.Lib/DataType/Adapters/SpaceBattle.Adapters.csproj` задаёт входную схему.
    `SpaceBattle.Lib/Command/CodeGen/Generate.targets` запускает генератор перед компиляцией.
    После Debug-сборки исходник находится в
@@ -78,7 +81,10 @@ Invoke-RestMethod $route -Method Post -ContentType application/json -Body $move
 4. Другая схема, `SpaceBattle.Lib/Command/CommandFactories.txt`, связывает
    действия с фабриками команд. По ней та же программа создаёт
    `SpaceBattle.Lib/obj/Debug/net8.0/CommandFactories.g.cs`. Таблица компилируется
-   вместе с игровыми командами. `GameBuilder` использует её для общего скоупа.
+   вместе с игровыми командами. В этот же файл попадают стратегии из
+   `Strategies/MovementRules.txt`: Standard задаёт шаг в одну единицу, Turbo —
+   в две. `GameBuilder` регистрирует Standard в общем скоупе и подставляет
+   Turbo при создании игры в турборежиме.
 5. В `SpaceBattle.Tests/DataType/ValueChecks.cs` проверяются имя DLL, запись
    через сгенерированный адаптер и чтение из того же объекта. Через HTTP
    результат виден в поле `first` у снимка после команды движения.

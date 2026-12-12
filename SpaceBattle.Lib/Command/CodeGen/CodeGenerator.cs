@@ -1,12 +1,13 @@
-using System.Text;
 using System.Text.RegularExpressions;
 
 internal static class CodeGenerator
 {
-    public static void Adapters(string schema, StringBuilder source)
+    public static string Adapters(string schema)
     {
         var contracts = File.ReadAllText(schema).ReplaceLineEndings("\n").Trim().Split("\n\n");
         var names = new HashSet<string>();
+        var classes = new List<string>();
+        var methods = new List<string>();
         foreach (var contract in contracts)
         {
             var lines = contract.Split('\n', StringSplitOptions.TrimEntries);
@@ -15,34 +16,27 @@ internal static class CodeGenerator
                 throw new FormatException($"Invalid adapter contract: {name}");
 
             var adapter = name[1..] + "Adapter";
-            source.AppendLine($"internal sealed class {adapter}(ShipObject ship) : {name}");
-            source.AppendLine("{");
-            var properties = new HashSet<string>();
+            var propertyNames = new HashSet<string>();
+            var properties = new List<string>();
             foreach (var line in lines.Skip(1))
             {
                 var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
                 if (parts.Length != 2 || parts[0] is not ("int" or "double") ||
-                    !Regex.IsMatch(parts[1], "^[A-Z][A-Za-z0-9]*$") || !properties.Add(parts[1]))
+                    !Regex.IsMatch(parts[1], "^[A-Z][A-Za-z0-9]*$") || !propertyNames.Add(parts[1]))
                     throw new FormatException($"Invalid property: {line}");
-                var (type, property) = (parts[0], parts[1]);
-                source.AppendLine($"    public {type} {property} {{ get => ship.Read<{type}>(nameof({property})); set => ship.Write(nameof({property}), value); }}");
+                properties.Add(Template.Render("property", ("Type", parts[0]), ("Name", parts[1])));
             }
-            source.AppendLine("}");
+            classes.Add(Template.Render("adapter", ("Adapter", adapter), ("Contract", name),
+                ("Properties", string.Join(Environment.NewLine, properties))));
+            methods.Add($"    public static {name} As{name[1..]}(ShipObject ship) => new {adapter}(ship);");
         }
-
-        source.AppendLine("internal static class ShipAdapterFactory");
-        source.AppendLine("{");
-        foreach (var name in names)
-            source.AppendLine($"    public static {name} As{name[1..]}(ShipObject ship) => new {name[1..]}Adapter(ship);");
-        source.AppendLine("}");
+        classes.Add(Template.Render("adapter-factory", ("Methods", string.Join(Environment.NewLine, methods))));
+        return string.Join(Environment.NewLine + Environment.NewLine, classes);
     }
 
-    public static void Commands(string schema, StringBuilder source)
+    public static string Commands(string schema)
     {
-        source.AppendLine("internal static class GeneratedCommandFactories");
-        source.AppendLine("{");
-        source.AppendLine("    public static Dictionary<string, object> Create() => new()");
-        source.AppendLine("    {");
+        var entries = new List<string>();
         var commands = new HashSet<string>();
         foreach (var line in File.ReadLines(schema))
         {
@@ -52,9 +46,8 @@ internal static class CodeGenerator
             if (fields.Length != 2 || fields.Any(field => !Regex.IsMatch(field, "^[A-Z][A-Za-z0-9]*$")) ||
                 !commands.Add(fields[0]))
                 throw new FormatException($"Invalid command declaration: {line}");
-            source.AppendLine($"        [nameof(GameAction.{fields[0]})] = (CommandFactory)GameCommands.{fields[1]},");
+            entries.Add($"        [nameof(GameAction.{fields[0]})] = (CommandFactory)GameCommands.{fields[1]},");
         }
-        source.AppendLine("    };");
-        source.AppendLine("}");
+        return Template.Render("command-registry", ("Entries", string.Join(Environment.NewLine, entries)));
     }
 }

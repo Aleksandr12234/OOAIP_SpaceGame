@@ -7,7 +7,7 @@ public sealed class GameBuilder
     private static Scope CreateRoot()
     {
         var services = GeneratedCommandFactories.Create();
-        services.Add("movement", new StepMovement(1));
+        services.Add("movement", GeneratedMovementRules.Standard);
         return new Scope(services);
     }
 
@@ -16,7 +16,7 @@ public sealed class GameBuilder
         var game = new GameState();
         var bindings = new Dictionary<string, object> { ["game"] = game };
         if (turbo)
-            bindings["movement"] = new StepMovement(2);
+            bindings["movement"] = GeneratedMovementRules.Turbo;
         return new GameWorker(new Scope(bindings, _shared));
     }
 }

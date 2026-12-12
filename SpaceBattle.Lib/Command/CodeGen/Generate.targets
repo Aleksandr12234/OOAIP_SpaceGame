@@ -1,5 +1,6 @@
 <Project>
   <PropertyGroup>
+    <RuleArgument Condition="'$(BattleRuleSchema)' != ''">&quot;$(BattleRuleSchema)&quot;</RuleArgument>
     <GeneratorProject>$(MSBuildThisFileDirectory)Battle.CodeGen.csproj</GeneratorProject>
     <GeneratorDll>$(MSBuildThisFileDirectory)bin/$(Configuration)/net8.0/Battle.CodeGen.dll</GeneratorDll>
   </PropertyGroup>
@@ -7,9 +8,9 @@
     <ProjectReference Include="$(GeneratorProject)" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <Target Name="GenerateBattleSource" BeforeTargets="CoreCompile"
-          Inputs="$(BattleSchema);$(GeneratorDll);$(MSBuildProjectFullPath);$(MSBuildThisFileFullPath)"
+          Inputs="$(BattleRuleSchema);$(BattleSchema);$(GeneratorDll);$(MSBuildProjectFullPath);$(MSBuildThisFileFullPath)"
           Outputs="$(IntermediateOutputPath)$(BattleGeneratedFile)">
-    <Exec Command="dotnet &quot;$(GeneratorDll)&quot; $(BattleGeneratorMode) &quot;$(BattleSchema)&quot; &quot;$(IntermediateOutputPath)$(BattleGeneratedFile)&quot;" />
+    <Exec Command="dotnet &quot;$(GeneratorDll)&quot; $(BattleGeneratorMode) &quot;$(BattleSchema)&quot; &quot;$(IntermediateOutputPath)$(BattleGeneratedFile)&quot; $(RuleArgument)" />
   </Target>
   <Target Name="CompileBattleSource" BeforeTargets="CoreCompile" DependsOnTargets="GenerateBattleSource">
     <ItemGroup>
