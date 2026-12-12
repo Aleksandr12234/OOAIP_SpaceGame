@@ -13,7 +13,7 @@ internal static class WorkerChecks
         await Task.WhenAll(standardMove, turboMove);
         Check(standardMove.Result.Sequence == 1 && Close(standardMove.Result.First.X, 1) &&
             turboMove.Result.Sequence == 1 && Close(turboMove.Result.First.X, 2) &&
-            Close(turboMove.Result.Second.X, 0), "Independent game state and movement override");
+            Close(turboMove.Result.Second.X, 8), "Independent game state and movement override");
 
         var pending = turbo.Submit(2, GameAction.Move)!;
         turbo.Dispose();

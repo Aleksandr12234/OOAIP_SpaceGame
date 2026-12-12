@@ -1,4 +1,4 @@
-
+﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
@@ -10,6 +10,10 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Battle.Server", "Common\Server\Battle.Server.csproj", "{07CC6AD4-AEA5-47CD-AA82-DA38DC25DCEE}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpaceBattle.Tests", "SpaceBattle.Tests\SpaceBattle.Tests.csproj", "{82BA9911-CD85-4A64-95C3-F5F718C561D9}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Common", "Common", "{BB017306-7683-49E0-A362-609A0B184A46}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpaceBattle.Adapters", "Common\Adapters\SpaceBattle.Adapters.csproj", "{1B074D92-7D28-46FE-B142-44AAD5BEAD6F}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -36,5 +40,12 @@ Global
 		{82BA9911-CD85-4A64-95C3-F5F718C561D9}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{82BA9911-CD85-4A64-95C3-F5F718C561D9}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{82BA9911-CD85-4A64-95C3-F5F718C561D9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1B074D92-7D28-46FE-B142-44AAD5BEAD6F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1B074D92-7D28-46FE-B142-44AAD5BEAD6F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1B074D92-7D28-46FE-B142-44AAD5BEAD6F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1B074D92-7D28-46FE-B142-44AAD5BEAD6F}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{1B074D92-7D28-46FE-B142-44AAD5BEAD6F} = {BB017306-7683-49E0-A362-609A0B184A46}
 	EndGlobalSection
 EndGlobal

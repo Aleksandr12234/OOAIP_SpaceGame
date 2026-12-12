@@ -5,12 +5,13 @@ namespace Battle.Server;
 
 internal sealed record Seat(Guid GameId, string Token, int Player);
 
-internal sealed class GameSession(Guid id, GameWorker worker)
+internal sealed class GameSession(Guid id, GameWorker worker) : IDisposable
 {
     private readonly string _hostToken = Token();
     private string? _guestToken;
 
-    public GameWorker Worker { get; } = worker;
+    public ICommandReceiver Receiver => worker;
+    public void Dispose() => worker.Dispose();
     public Seat Host => new(id, _hostToken, 1);
     public bool HasOpponent => Volatile.Read(ref _guestToken) is not null;
 
@@ -68,7 +69,7 @@ internal sealed class GameRegistry(GameBuilder builder) : IDisposable
             session = found;
             _games.Remove(id);
         }
-        session.Worker.Dispose();
+        session.Dispose();
         return true;
     }
 
@@ -82,6 +83,6 @@ internal sealed class GameRegistry(GameBuilder builder) : IDisposable
             _games.Clear();
         }
         foreach (var session in sessions)
-            session.Worker.Dispose();
+            session.Dispose();
     }
 }

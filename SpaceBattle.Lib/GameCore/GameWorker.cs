@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 
 namespace Battle.Core;
 
-public sealed class GameWorker : IDisposable
+public sealed class GameWorker : ICommandReceiver, IDisposable
 {
     private readonly BlockingCollection<ICommand> _queue = new(128);
     private readonly object _gate = new();

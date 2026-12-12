@@ -18,7 +18,7 @@ internal sealed class CommandDispatcher(GameRegistry games) : BackgroundService
     {
         await foreach (var command in _incoming.Reader.ReadAllAsync())
         {
-            var result = games.Find(command.GameId)?.Worker.Submit(command.Player, command.Action, command.Angle);
+            var result = games.Find(command.GameId)?.Receiver.Submit(command.Player, command.Action, command.Angle);
             command.Routed.SetResult(result);
         }
     }

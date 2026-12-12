@@ -1,3 +1,7 @@
+CompositionChecks.Run();
+await ValueChecks.Run();
+await ShotChecks.Run();
+await WorkerFailureChecks.Run();
 ScopeChecks.Run();
 await CommandChecks.Run();
 await AdapterChecks.Run();
@@ -6,6 +10,13 @@ await ActionChecks.Run();
 
 internal static class Checks
 {
+    public static void Throws<T>(System.Action action) where T : Exception
+    {
+        try { action(); }
+        catch (T) { return; }
+        throw new InvalidOperationException($"Expected {typeof(T).Name}");
+    }
+
     public static bool Close(double a, double b) => Math.Abs(a - b) < 1e-9;
 
     public static void Check(bool passed, string name)

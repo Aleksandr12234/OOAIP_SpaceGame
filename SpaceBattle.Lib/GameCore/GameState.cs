@@ -7,6 +7,12 @@ internal sealed class GameState
     public long Sequence { get; set; }
     public int? Winner { get; set; }
 
+    public GameState()
+    {
+        ShipAdapterFactory.AsMovable(Ships[1]).X = 8;
+        ShipAdapterFactory.AsRotatable(Ships[1]).Heading = 180;
+    }
+
     public GameSnapshot Snapshot() => new(Sequence, Read(0), Read(1), Winner);
 
     private ShipSnapshot Read(int slot)

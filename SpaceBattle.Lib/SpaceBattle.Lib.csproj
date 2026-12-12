@@ -3,17 +3,14 @@
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <BattleGeneratorMode>commands</BattleGeneratorMode>
+    <BattleSchema>Command/CommandFactories.txt</BattleSchema>
+    <BattleGeneratedFile>CommandFactories.g.cs</BattleGeneratedFile>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Common/Adapters/SpaceBattle.Adapters.csproj" />
+    <InternalsVisibleTo Include="SpaceBattle.Tests" />
     <Compile Remove="Server/**/*.cs" />
-    <ProjectReference Include="../Common/CodeGen/Battle.CodeGen.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
-  <Target Name="GenerateAdapters" BeforeTargets="CoreCompile"
-          Inputs="DataType/ShipAdapters.txt;Command/CommandFactories.txt;../Common/CodeGen/bin/$(Configuration)/net8.0/Battle.CodeGen.dll"
-          Outputs="$(IntermediateOutputPath)ShipAdapters.g.cs">
-    <Exec Command="dotnet &quot;../Common/CodeGen/bin/$(Configuration)/net8.0/Battle.CodeGen.dll&quot; &quot;DataType/ShipAdapters.txt&quot; &quot;Command/CommandFactories.txt&quot; &quot;$(IntermediateOutputPath)ShipAdapters.g.cs&quot;" />
-  </Target>
-  <Target Name="IncludeAdapters" BeforeTargets="CoreCompile" DependsOnTargets="GenerateAdapters">
-    <ItemGroup><Compile Include="$(IntermediateOutputPath)ShipAdapters.g.cs" /></ItemGroup>
-  </Target>
+  <Import Project="../Common/CodeGen/Generate.targets" />
 </Project>

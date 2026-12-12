@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <BattleGeneratorMode>adapters</BattleGeneratorMode>
+    <BattleSchema>ShipAdapters.txt</BattleSchema>
+    <BattleGeneratedFile>ShipAdapters.g.cs</BattleGeneratedFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SpaceBattle.Lib" />
+    <InternalsVisibleTo Include="SpaceBattle.Tests" />
+  </ItemGroup>
+  <Import Project="../CodeGen/Generate.targets" />
+</Project>

@@ -1,0 +1,19 @@
+<Project>
+  <PropertyGroup>
+    <GeneratorProject>$(MSBuildThisFileDirectory)Battle.CodeGen.csproj</GeneratorProject>
+    <GeneratorDll>$(MSBuildThisFileDirectory)bin/$(Configuration)/net8.0/Battle.CodeGen.dll</GeneratorDll>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(GeneratorProject)" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Target Name="GenerateBattleSource" BeforeTargets="CoreCompile"
+          Inputs="$(BattleSchema);$(GeneratorDll);$(MSBuildProjectFullPath);$(MSBuildThisFileFullPath)"
+          Outputs="$(IntermediateOutputPath)$(BattleGeneratedFile)">
+    <Exec Command="dotnet &quot;$(GeneratorDll)&quot; $(BattleGeneratorMode) &quot;$(BattleSchema)&quot; &quot;$(IntermediateOutputPath)$(BattleGeneratedFile)&quot;" />
+  </Target>
+  <Target Name="CompileBattleSource" BeforeTargets="CoreCompile" DependsOnTargets="GenerateBattleSource">
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)$(BattleGeneratedFile)" />
+    </ItemGroup>
+  </Target>
+</Project>
