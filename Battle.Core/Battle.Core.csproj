@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Battle.CodeGen/Battle.CodeGen.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Target Name="GenerateAdapters" BeforeTargets="CoreCompile"
+          Inputs="ShipAdapters.txt;CommandFactories.txt;../Battle.CodeGen/bin/$(Configuration)/net8.0/Battle.CodeGen.dll"
+          Outputs="$(IntermediateOutputPath)ShipAdapters.g.cs">
+    <Exec Command="dotnet &quot;../Battle.CodeGen/bin/$(Configuration)/net8.0/Battle.CodeGen.dll&quot; &quot;ShipAdapters.txt&quot; &quot;CommandFactories.txt&quot; &quot;$(IntermediateOutputPath)ShipAdapters.g.cs&quot;" />
+  </Target>
+  <Target Name="IncludeAdapters" BeforeTargets="CoreCompile" DependsOnTargets="GenerateAdapters">
+    <ItemGroup><Compile Include="$(IntermediateOutputPath)ShipAdapters.g.cs" /></ItemGroup>
+  </Target>
+</Project>

@@ -1,0 +1,6 @@
+IMovable
+double X
+double Y
+
+IRotatable
+int Heading
