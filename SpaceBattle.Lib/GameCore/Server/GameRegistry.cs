@@ -5,30 +5,41 @@ namespace Battle.Server;
 
 internal sealed record Seat(Guid GameId, string Token, int Player);
 
-internal sealed class GameSession(Guid id, GameWorker worker) : IDisposable
+internal sealed class GameSession(Guid id, GameWorker worker, string? owner) : IDisposable
 {
+    private readonly PlayerRequestLimit[] _limits = [new(), new()];
+    internal bool AcceptRequest(int player) => _limits[player - 1].TryAcquire();
+
     private readonly string _hostToken = Token();
-    private string? _guestToken;
+    private SeatOwner? _guest;
+    private sealed record SeatOwner(string Token, string? Name);
 
     public ICommandReceiver Receiver => worker;
     public void Dispose() => worker.Dispose();
     public Seat Host => new(id, _hostToken, 1);
-    public bool HasOpponent => Volatile.Read(ref _guestToken) is not null;
+    public bool HasOpponent => Volatile.Read(ref _guest) is not null;
 
-    public Seat? Join()
+    public Seat? Join(string? account)
     {
-        var token = Token();
-        return Interlocked.CompareExchange(ref _guestToken, token, null) is null
-            ? new Seat(id, token, 2) : null;
+        if (owner is not null && string.Equals(owner, account, StringComparison.OrdinalIgnoreCase))
+            return null;
+        var guest = new SeatOwner(Token(), account);
+        return Interlocked.CompareExchange(ref _guest, guest, null) is null
+            ? new Seat(id, guest.Token, 2) : null;
     }
 
-    public int? Player(string? token)
+    public int? Player(string? token, string? account)
     {
+        var guest = Volatile.Read(ref _guest);
         if (string.IsNullOrEmpty(token))
-            return null;
+        {
+            if (account is null) return null;
+            if (string.Equals(account, owner, StringComparison.OrdinalIgnoreCase)) return 1;
+            return string.Equals(account, guest?.Name, StringComparison.OrdinalIgnoreCase) ? 2 : null;
+        }
         if (token == _hostToken)
             return 1;
-        return token == Volatile.Read(ref _guestToken) ? 2 : null;
+        return token == guest?.Token ? 2 : null;
     }
 
     private static string Token() => Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
@@ -40,14 +51,14 @@ internal sealed class GameRegistry(GameBuilder builder) : IDisposable
     private readonly object _gate = new();
     private bool _stopping;
 
-    public Seat? Create(bool turbo)
+    public Seat? Create(bool turbo, string? owner)
     {
         lock (_gate)
         {
             if (_stopping || _games.Count == 32)
                 return null;
             var id = Guid.NewGuid();
-            var session = new GameSession(id, builder.Create(turbo));
+            var session = new GameSession(id, builder.Create(turbo), owner);
             _games.Add(id, session);
             return session.Host;
         }
