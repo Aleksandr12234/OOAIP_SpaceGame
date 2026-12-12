@@ -28,6 +28,10 @@ try {
     $command.action = "State"
     $state = Send "/api/gateway" $command 200 $null @{Authorization="Bearer $($guest.token)"}
     if ($state.sequence -ne 1) { throw "Guest received a different match state" }
+    $historyUrl = "$BaseUrl/games/$($hostSeat.gameId)/history"
+    $history = @(Invoke-RestMethod $historyUrl -WebSession $session | ForEach-Object { $_ })
+    if ($history.Count -ne 1 -or $history[0].sequence -ne 1) { throw "Expected one move in game history" }
+    if ((Invoke-WebRequest $historyUrl -SkipHttpErrorCheck).StatusCode -ne 401) { throw "History requires a player" }
     Send "/api/logout" @{} 204 $session
     Send "/api/gateway" $command 401 $session
     "PASS account login, seat membership, command delivery, bearer access and logout"

@@ -1,9 +1,10 @@
+using Microsoft.Extensions.Hosting;
 using System.Threading.Channels;
 using Battle.Core;
 
 namespace Battle.Server;
 
-internal sealed class CommandDispatcher(GameRegistry games) : BackgroundService
+public sealed class CommandDispatcher(GameRegistry games) : BackgroundService
 {
     private readonly Channel<PendingCommand> _incoming = Channel.CreateBounded<PendingCommand>(
         new BoundedChannelOptions(128) { SingleReader = true });

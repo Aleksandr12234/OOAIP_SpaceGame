@@ -9,6 +9,23 @@ public sealed class GameWorker : ICommandReceiver, IDisposable
     private readonly Thread _thread;
     private readonly Scope _scope;
     private bool _stopping;
+    private readonly Queue<GameSnapshot> _history = new();
+
+    public GameSnapshot[] History()
+    {
+        lock (_history)
+            return _history.ToArray();
+    }
+
+    private void Remember(GameSnapshot state)
+    {
+        lock (_history)
+        {
+            if (_history.Count == 128)
+                _history.Dequeue();
+            _history.Enqueue(state);
+        }
+    }
 
     internal GameWorker(Scope scope)
     {
@@ -24,7 +41,7 @@ public sealed class GameWorker : ICommandReceiver, IDisposable
         if (!Enum.IsDefined(action) || angle is < -180 or > 180)
             throw new ArgumentOutOfRangeException(nameof(action));
 
-        var request = new GameRequest(player - 1, action, angle);
+        var request = new GameRequest(player - 1, action, angle, Remember);
         lock (_gate)
             return !_stopping && _queue.TryAdd(request) ? request.Completion.Task : null;
     }
@@ -48,7 +65,7 @@ public sealed class GameWorker : ICommandReceiver, IDisposable
         _queue.Dispose();
     }
 
-    private sealed class GameRequest(int slot, GameAction action, int angle) : ICommand
+    private sealed class GameRequest(int slot, GameAction action, int angle, Action<GameSnapshot> remember) : ICommand
     {
         public TaskCompletionSource<GameSnapshot> Completion { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -63,6 +80,10 @@ public sealed class GameWorker : ICommandReceiver, IDisposable
                     var factory = IoC.Resolve<CommandFactory>(action.ToString());
                     factory(game, slot, angle).Execute();
                     game.Sequence++;
+                    var state = game.Snapshot();
+                    remember(state);
+                    Completion.SetResult(state);
+                    return;
                 }
                 Completion.SetResult(game.Snapshot());
             }

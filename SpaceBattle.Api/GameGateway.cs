@@ -1,11 +1,8 @@
 using System.Net.Http.Headers;
-using Battle.Core;
 
-namespace Battle.Server;
+namespace Battle.Api;
 
-internal sealed record GatewayRequest(Guid GameId, GameAction? Action, int Angle);
-
-internal sealed class GameGateway(GameRegistry games, CommandDispatcher dispatcher)
+public sealed class GameGateway(GameRegistry games, CommandDispatcher dispatcher)
 {
     internal static string? BearerToken(HttpRequest request)
     {

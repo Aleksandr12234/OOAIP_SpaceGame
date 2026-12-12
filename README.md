@@ -6,7 +6,7 @@
 ## Структура
 
 - `Common/core.dll` и `Common/scopes.dll` — учебные библиотеки IoC и скоупов. Файлы взяты из [OOAnD_5, коммит fe4417b](https://github.com/mercuriooooooo/OOAnD_5/tree/fe4417ba53ebffcf5f08ade756510ae8533565ea/Common).
-- Исходники генератора, адаптеров и сервера находятся в отдельных проектах внутри `SpaceBattle.Lib`. Игровые скоупы реализованы в `Strategies`.
+- `SpaceBattle.Api` принимает HTTP-запросы. `SpaceBattle.Server` управляет аккаунтами, комнатами и очередью. Генератор и адаптеры находятся внутри `SpaceBattle.Lib`. Игровые скоупы реализованы в `Strategies`.
 - `SpaceBattle.Lib` — игровая библиотека. `Action` содержит игровые действия,
   `Command` — их фабрики и выполнение в скоупе, `DataType` — вектор, угол и снимки состояния, `GameCore` — инициализацию и очередь игры,
   `Interfaces` — контракты, `Strategies` — стратегию движения и IoC.
@@ -18,7 +18,7 @@
 ```powershell
 dotnet build Project.sln -m:1
 dotnet run --no-build --project SpaceBattle.Tests
-dotnet run --no-build --project SpaceBattle.Lib/GameCore/Server --urls http://127.0.0.1:5080
+dotnet run --no-build --project SpaceBattle.Api --urls http://127.0.0.1:5080
 ```
 
 После запуска сервера выполните во втором терминале:
@@ -46,7 +46,7 @@ Invoke-RestMethod $route -Method Post -ContentType application/json -Body $move
 
 ## Как проходит команда
 
-1. **Battle.Server** принимает JSON, определяет игрока по токену и передаёт команду в общую входную FIFO-очередь.
+1. **SpaceBattle.Api** принимает JSON, определяет игрока по токену и передаёт команду в общую входную FIFO-очередь.
    **CommandDispatcher** читает её и по ID игры отправляет команду нужному GameWorker.
    Диспетчер сразу переходит к следующей команде, а HTTP-запрос ждёт результат своей игры.
 2. **GameWorker** помещает команду в локальную FIFO. Один выделенный поток последовательно

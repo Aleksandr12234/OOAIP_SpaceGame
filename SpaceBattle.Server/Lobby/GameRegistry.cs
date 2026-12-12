@@ -3,17 +3,18 @@ using Battle.Core;
 
 namespace Battle.Server;
 
-internal sealed record Seat(Guid GameId, string Token, int Player);
+public sealed record Seat(Guid GameId, string Token, int Player);
 
-internal sealed class GameSession(Guid id, GameWorker worker, string? owner) : IDisposable
+public sealed class GameSession(Guid id, GameWorker worker, string? owner) : IDisposable
 {
     private readonly PlayerRequestLimit[] _limits = [new(), new()];
-    internal bool AcceptRequest(int player) => _limits[player - 1].TryAcquire();
+    public bool AcceptRequest(int player) => _limits[player - 1].TryAcquire();
 
     private readonly string _hostToken = Token();
     private SeatOwner? _guest;
     private sealed record SeatOwner(string Token, string? Name);
 
+    public GameSnapshot[] History() => worker.History();
     public ICommandReceiver Receiver => worker;
     public void Dispose() => worker.Dispose();
     public Seat Host => new(id, _hostToken, 1);
@@ -45,7 +46,7 @@ internal sealed class GameSession(Guid id, GameWorker worker, string? owner) : I
     private static string Token() => Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
 }
 
-internal sealed class GameRegistry(GameBuilder builder) : IDisposable
+public sealed class GameRegistry(GameBuilder builder) : IDisposable
 {
     private readonly Dictionary<Guid, GameSession> _games = new();
     private readonly object _gate = new();
