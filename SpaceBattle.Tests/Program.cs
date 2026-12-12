@@ -2,6 +2,7 @@ CompositionChecks.Run();
 await ValueChecks.Run();
 await ShotChecks.Run();
 await WorkerFailureChecks.Run();
+CourseLibraryChecks.Run();
 ScopeChecks.Run();
 await CommandChecks.Run();
 await AdapterChecks.Run();

@@ -3,14 +3,16 @@
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <DefaultItemExcludes>$(DefaultItemExcludes);DataType/Adapters/**;Command/CodeGen/**;GameCore/Server/**;Server/**</DefaultItemExcludes>
     <BattleGeneratorMode>commands</BattleGeneratorMode>
     <BattleSchema>Command/CommandFactories.txt</BattleSchema>
     <BattleGeneratedFile>CommandFactories.g.cs</BattleGeneratedFile>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../Common/Adapters/SpaceBattle.Adapters.csproj" />
+    <ProjectReference Include="DataType/Adapters/SpaceBattle.Adapters.csproj" />
     <InternalsVisibleTo Include="SpaceBattle.Tests" />
-    <Compile Remove="Server/**/*.cs" />
+    <Reference Include="core" HintPath="../Common/core.dll" />
+    <Reference Include="scopes" HintPath="../Common/scopes.dll" />
   </ItemGroup>
-  <Import Project="../Common/CodeGen/Generate.targets" />
+  <Import Project="Command/CodeGen/Generate.targets" />
 </Project>

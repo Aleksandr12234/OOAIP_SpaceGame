@@ -5,7 +5,8 @@
 
 ## Структура
 
-- `Common` — проекты генератора, библиотеки адаптеров и HTTP-сервера.
+- `Common/core.dll` и `Common/scopes.dll` — учебные библиотеки IoC и скоупов. Файлы взяты из [OOAnD_5, коммит fe4417b](https://github.com/mercuriooooooo/OOAnD_5/tree/fe4417ba53ebffcf5f08ade756510ae8533565ea/Common).
+- Исходники генератора, адаптеров и сервера находятся в отдельных проектах внутри `SpaceBattle.Lib`. Игровые скоупы реализованы в `Strategies`.
 - `SpaceBattle.Lib` — игровая библиотека. `Action` содержит игровые действия,
   `Command` — их фабрики и выполнение в скоупе, `DataType` — вектор, угол и снимки состояния, `GameCore` — инициализацию и очередь игры,
   `Interfaces` — контракты, `Strategies` — стратегию движения и IoC.
@@ -17,7 +18,7 @@
 ```powershell
 dotnet build Project.sln -m:1
 dotnet run --no-build --project SpaceBattle.Tests
-dotnet run --no-build --project Common/Server --urls http://127.0.0.1:5080
+dotnet run --no-build --project SpaceBattle.Lib/GameCore/Server --urls http://127.0.0.1:5080
 ```
 
 После запуска сервера выполните во втором терминале:
@@ -65,15 +66,15 @@ Invoke-RestMethod $route -Method Post -ContentType application/json -Body $move
 
 Откройте файлы в следующем порядке.
 
-1. В `Common/Adapters/ShipAdapters.txt` найдите свойство `double X` контракта
+1. В `SpaceBattle.Lib/DataType/Adapters/ShipAdapters.txt` найдите свойство `double X` контракта
    `IMovable`. Реальный интерфейс и класс хранения `ShipObject` лежат рядом.
-2. `Common/CodeGen/CodeGenerator.cs` генерирует свойства адаптера и фабрику
+2. `SpaceBattle.Lib/Command/CodeGen/CodeGenerator.cs` генерирует свойства адаптера и фабрику
    `ShipAdapterFactory`. Например, сеттер `X` вызывает `ship.Write(nameof(X), value)`.
-3. `Common/Adapters/SpaceBattle.Adapters.csproj` задаёт входную схему.
-   `Common/CodeGen/Generate.targets` запускает генератор перед компиляцией.
+3. `SpaceBattle.Lib/DataType/Adapters/SpaceBattle.Adapters.csproj` задаёт входную схему.
+   `SpaceBattle.Lib/Command/CodeGen/Generate.targets` запускает генератор перед компиляцией.
    После Debug-сборки исходник находится в
-   `Common/Adapters/obj/Debug/net8.0/ShipAdapters.g.cs`, а собранная библиотека —
-   в `Common/Adapters/bin/Debug/net8.0/SpaceBattle.Adapters.dll`.
+   `SpaceBattle.Lib/DataType/Adapters/obj/Debug/net8.0/ShipAdapters.g.cs`, а собранная библиотека —
+   в `SpaceBattle.Lib/DataType/Adapters/bin/Debug/net8.0/SpaceBattle.Adapters.dll`.
 4. Другая схема, `SpaceBattle.Lib/Command/CommandFactories.txt`, связывает
    действия с фабриками команд. По ней та же программа создаёт
    `SpaceBattle.Lib/obj/Debug/net8.0/CommandFactories.g.cs`. Таблица компилируется

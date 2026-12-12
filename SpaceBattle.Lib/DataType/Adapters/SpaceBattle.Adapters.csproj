@@ -11,5 +11,5 @@
     <InternalsVisibleTo Include="SpaceBattle.Lib" />
     <InternalsVisibleTo Include="SpaceBattle.Tests" />
   </ItemGroup>
-  <Import Project="../CodeGen/Generate.targets" />
+  <Import Project="../../Command/CodeGen/Generate.targets" />
 </Project>
