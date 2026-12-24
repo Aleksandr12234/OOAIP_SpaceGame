@@ -5,7 +5,11 @@ using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
-builder.Services.AddGameServer();
+var directory = builder.Configuration["Battle:DataDirectory"]
+    ?? Path.Combine(builder.Environment.ContentRootPath, "server-data");
+var interval = builder.Configuration.GetValue("Battle:TickMilliseconds", 1000);
+var reconnect = builder.Configuration.GetValue("Battle:ReconnectSeconds", 15);
+builder.Services.AddGameServer(new ServerSettings(directory, interval, reconnect));
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {
     options.Cookie.Name = "battle.session";

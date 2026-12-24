@@ -8,8 +8,11 @@ public sealed class GatewayWorkerHostedService(ServerQueue queue, RoomService ga
     {
         await foreach (var command in queue.ReadAll())
         {
-            var result = games.Find(command.GameId)?.Receiver.Submit(command.Player, command.Action, command.Angle);
-            command.Routed.SetResult(result);
+            var room = games.Find(command.GameId);
+            if (room is null || room != command.Room)
+                command.Reply.SetResult(new GatewayReply(404));
+            else
+                room.Submit(command.Order, command.Tick, command.Reply);
         }
     }
 

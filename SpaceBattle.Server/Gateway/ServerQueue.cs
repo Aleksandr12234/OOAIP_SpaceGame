@@ -7,10 +7,10 @@ public sealed class ServerQueue
     private readonly Channel<IncomingMessage> _incoming = Channel.CreateBounded<IncomingMessage>(
         new BoundedChannelOptions(128) { SingleReader = true });
 
-    public Task<Task<GameSnapshot>?>? Enqueue(Guid gameId, int player, GameAction action, int angle)
+    public Task<GatewayReply>? Enqueue(Guid gameId, GameMembership room, int player, GameAction action, int angle, long? tick = null)
     {
-        var command = new IncomingMessage(gameId, player, action, angle);
-        return _incoming.Writer.TryWrite(command) ? command.Routed.Task : null;
+        var command = new IncomingMessage(gameId, room, new GameOrder(player, action, angle), tick);
+        return _incoming.Writer.TryWrite(command) ? command.Reply.Task : null;
     }
 
     internal IAsyncEnumerable<IncomingMessage> ReadAll() => _incoming.Reader.ReadAllAsync();

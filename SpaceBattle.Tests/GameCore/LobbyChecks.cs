@@ -9,16 +9,20 @@ internal static class LobbyChecks
         using var games = new RoomService(new SpaceBattleModuleFactory(new GameBuilder()));
         var queue = new ServerQueue();
         using var gateway = new GatewayWorkerHostedService(queue, games);
+        using var ticks = new GameTickService(games, new ServerSettings("", 50),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<GameTickService>.Instance);
+        await ticks.StartAsync(default);
         await gateway.StartAsync(default);
         try
         {
             var pipeline = new CommandPipeline(games, queue);
-            var host = games.Create(false, "pilot")!;
+            var account = Guid.NewGuid().ToString("N");
+            var host = games.Create(false, account)!;
             var room = games.Find(host.GameId)!;
             var fire = new GatewayCommand(host.GameId, host.Token, null, GameAction.Fire, 0);
             var read = fire with { Action = GameAction.State };
 
-            Check(room.State is WaitingState && room.Join("PILOT") is null,
+            Check(room.State is WaitingState && room.Join(account.ToUpperInvariant()) is null,
                 "Host cannot occupy both seats");
             Check((await pipeline.Execute(read)).Snapshot?.Sequence == 0 &&
                   (await pipeline.Execute(fire)).Status == 409, "Waiting room permits only State");
@@ -50,6 +54,7 @@ internal static class LobbyChecks
         finally
         {
             await gateway.StopAsync(default);
+            await ticks.StopAsync(default);
         }
     }
 }

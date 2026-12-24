@@ -2,5 +2,5 @@ namespace Battle.Server;
 
 public interface IGameModule
 {
-    GameWorker Create(bool turbo);
+    GameWorker Create(bool turbo, GameSnapshot? state = null);
 }

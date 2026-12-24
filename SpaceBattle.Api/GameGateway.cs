@@ -12,9 +12,9 @@ public sealed class GameGateway(CommandPipeline pipeline)
         return null;
     }
 
-    public async Task<IResult> Execute(Guid gameId, string? token, string? account, GameAction? requestedAction, int angle, CancellationToken ct)
+    public async Task<IResult> Execute(Guid gameId, string? token, string? account, GameAction? requestedAction, int angle, CancellationToken ct, long? tick = null)
     {
-        var command = new GatewayCommand(gameId, token, account, requestedAction, angle);
+        var command = new GatewayCommand(gameId, token, account, requestedAction, angle, tick);
         // An accepted command must finish its After hooks even if the client disconnects.
         var reply = await pipeline.Execute(command).WaitAsync(ct);
         return reply switch

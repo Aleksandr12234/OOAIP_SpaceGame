@@ -46,6 +46,17 @@ public sealed class GameWorker : ICommandReceiver, IDisposable
             return !_stopping && _queue.TryAdd(request) ? request.Completion.Task : null;
     }
 
+    public Task<GameSnapshot> AdvanceAsync(IReadOnlyList<GameOrder> orders, Action<GameSnapshot> commit)
+    {
+        var command = new TickCommand(orders, commit, Remember);
+        lock (_gate)
+        {
+            if (_stopping || !_queue.TryAdd(command))
+                throw new InvalidOperationException("Game queue unavailable.");
+        }
+        return command.Completion.Task;
+    }
+
     private void ProcessQueue()
     {
         foreach (var command in _queue.GetConsumingEnumerable())
@@ -77,9 +88,7 @@ public sealed class GameWorker : ICommandReceiver, IDisposable
                 var game = IoC.Resolve<GameState>("game");
                 if (action != GameAction.State && game.Winner is null)
                 {
-                    var factory = IoC.Resolve<CommandFactory>(action.ToString());
-                    factory(game, slot, angle).Execute();
-                    game.Sequence++;
+                    game.Apply(slot, action, angle);
                     var state = game.Snapshot();
                     remember(state);
                     Completion.SetResult(state);

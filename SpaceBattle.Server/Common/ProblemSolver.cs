@@ -2,6 +2,6 @@ namespace Battle.Server;
 
 internal static class ProblemSolver
 {
-    internal static bool IsHost(string authorization, Seat host) =>
-        authorization == "Bearer " + host.Token;
+    internal static bool IsHost(string authorization, SeatIdentity host) =>
+        authorization.StartsWith("Bearer ", StringComparison.Ordinal) && host.Matches(authorization[7..], null);
 }

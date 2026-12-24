@@ -1,7 +1,7 @@
 namespace Battle.Server;
 
-internal sealed record IncomingMessage(Guid GameId, int Player, GameAction Action, int Angle)
+internal sealed record IncomingMessage(Guid GameId, GameMembership Room, GameOrder Order, long? Tick)
 {
-    public TaskCompletionSource<Task<GameSnapshot>?> Routed { get; } =
+    public TaskCompletionSource<GatewayReply> Reply { get; } =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
 }

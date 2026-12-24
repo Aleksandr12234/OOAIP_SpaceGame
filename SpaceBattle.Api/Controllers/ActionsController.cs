@@ -8,5 +8,5 @@ public sealed class ActionsController(GameGateway gateway) : ControllerBase
 
     [HttpPost("/games/{id:guid}/commands")]
     public Task<IResult> Execute(Guid id, CommandRequest request, CancellationToken ct) =>
-        gateway.Execute(id, request.Token, null, request.Action, request.Angle, ct);
+        gateway.Execute(id, request.Token, null, request.Action, request.Angle, ct, request.Tick);
 }
