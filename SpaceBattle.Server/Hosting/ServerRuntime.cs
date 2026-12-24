@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Battle.Server;
 
@@ -9,7 +10,7 @@ public static class ServerRuntime
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(settings.TickMilliseconds);
         ArgumentOutOfRangeException.ThrowIfNegative(settings.ReconnectSeconds);
         services.AddSingleton(settings);
-        services.AddSingleton(_ => new GamePersistence(settings.DataDirectory));
+        services.TryAddSingleton(_ => new GamePersistence(settings.DataDirectory));
         services.AddAccounts();
         services.AddSingleton<GameBuilder>();
         services.AddSingleton<IGameModule, SpaceBattleModuleFactory>();

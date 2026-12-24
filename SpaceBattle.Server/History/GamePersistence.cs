@@ -10,13 +10,21 @@ public sealed class GamePersistence : IDisposable
     private Dictionary<Guid, GameDump> _saved = new();
 
     public GamePersistence(string? directory = null)
+        : this(directory is null ? null : StorageLease.Open(directory)) { }
+
+    public static async Task<GamePersistence> OpenAsync(string directory, int retryMs, CancellationToken token)
     {
-        if (directory is null)
+        var lease = await StorageLease.AcquireAsync(directory, retryMs, token);
+        return new GamePersistence(lease);
+    }
+
+    private GamePersistence(FileStream? lease)
+    {
+        if (lease is null)
             return;
 
-        Directory.CreateDirectory(directory);
-        _file = Path.Combine(directory, "matches.json");
-        _lease = File.Open(Path.Combine(directory, "writer.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        _lease = lease;
+        _file = Path.Combine(Path.GetDirectoryName(lease.Name)!, "matches.json");
         try
         {
             var records = File.Exists(_file)
@@ -54,6 +62,7 @@ public sealed class GamePersistence : IDisposable
     {
         lock (_gate)
         {
+            ObjectDisposedException.ThrowIf(_disposed, this);
             var next = new Dictionary<Guid, GameDump>(_saved);
             change(next);
             if (_file is not null)
@@ -73,5 +82,14 @@ public sealed class GamePersistence : IDisposable
         File.Move(temp, file, true);
     }
 
-    public void Dispose() => _lease?.Dispose();
+    private bool _disposed;
+
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            _disposed = true;
+            _lease?.Dispose();
+        }
+    }
 }

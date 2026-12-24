@@ -24,12 +24,26 @@ internal static class RecoveryChecks
         var path = Directory.CreateTempSubdirectory("battle-check-");
         try
         {
+            Task<GamePersistence> standby;
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             Seat host;
             Seat guest;
             GameSnapshot saved;
             using (var storage = new GamePersistence(path.FullName))
             using (var rooms = new RoomService(module, storage))
             {
+                standby = GamePersistence.OpenAsync(path.FullName, 25, timeout.Token);
+                Check(!standby.IsCompleted, "Standby waits while the primary owns the directory");
+                using var cancelled = new CancellationTokenSource();
+                var waiting = GamePersistence.OpenAsync(path.FullName, 25, cancelled.Token);
+                cancelled.Cancel();
+                try
+                {
+                    using var unexpected = await waiting;
+                    throw new InvalidOperationException("Cancelled standby became active");
+                }
+                catch (OperationCanceledException) when (cancelled.IsCancellationRequested) { }
+
                 host = rooms.Create(true, null)!;
                 var room = rooms.Find(host.GameId)!;
                 guest = room.Join(null)!;
@@ -41,7 +55,9 @@ internal static class RecoveryChecks
                     "First tick commits a turbo movement");
             }
 
-            using var reopened = new GamePersistence(path.FullName);
+            using var reopened = await standby;
+            Throws<IOException>(() => new GamePersistence(path.FullName));
+            Check(reopened.Dump().Single().State == saved, "Standby loads the latest tick after taking ownership");
             using var restarted = new RoomService(module, reopened);
             var recovered = restarted.Find(host.GameId)!;
             Check(recovered.State is PlayingState && recovered.Player(guest.Token, null) == 2 &&
