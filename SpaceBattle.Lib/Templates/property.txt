@@ -1,5 +1,4 @@
     public {{Type}} {{Name}}
     {
-        get => ship.Read<{{Type}}>(nameof({{Name}}));
-        set => ship.Write(nameof({{Name}}), value);
+        {{Accessors}}
     }
