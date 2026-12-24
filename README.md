@@ -5,7 +5,8 @@
 
 ## Структура
 
-- `Common` — отдельные проекты генератора и HTTP-сервера.
+- `Common/core.dll` и `Common/scopes.dll` — учебные библиотеки IoC и скоупов. Файлы взяты из [OOAnD_5, коммит fe4417b](https://github.com/mercuriooooooo/OOAnD_5/tree/fe4417ba53ebffcf5f08ade756510ae8533565ea/Common).
+- `Common/Server` — исходный HTTP-сервер.
 - `SpaceBattle.Lib` — игровая библиотека. `Action` содержит игровые действия,
   `Command` — их фабрики и выполнение в скоупе, `DataType` — модель корабля
   и схему адаптеров, `GameCore` — инициализацию и очередь игры,
@@ -49,29 +50,31 @@ Invoke-RestMethod $route -Method Post -ContentType application/json -Body $move
    Диспетчер сразу переходит к следующей команде, а HTTP-запрос ждёт результат своей игры.
 2. **GameWorker** помещает команду в локальную FIFO. Один выделенный поток последовательно
    изменяет состояние своей игры. Очередь ограничена 128 ожидающими командами.
-3. **InGameScope** сохраняет текущий скоуп, устанавливает игровой и после
-   выполнения восстанавливает предыдущий в `finally`. Текущий скоуп хранится
-   в `ThreadLocal<Scope?>`.
-4. **Scope** ищет команду и стратегию в игровом скоупе, затем в родительском.
-   Таблицы регистраций копируются при создании и дальше используются для чтения.
-   Изменяемые корабли принадлежат только потоку своей игры.
-5. **Battle.CodeGen** перед компиляцией читает `DataType/ShipAdapters.txt` и
-   `Command/CommandFactories.txt`. В `SpaceBattle.Lib/obj/Debug/net8.0/ShipAdapters.g.cs`
-   появляются адаптеры, фабрика адаптеров и таблица регистрации фабрик команд.
-   `MoveShip` принимает `IMovable` и `IMovement`, а `RotateShip`
-   использует только `IRotatable`. Сервер не работает со словарём корабля.
+3. **InGameScope** устанавливает скоуп матча через `IoC.Scope.Current.Set` и возвращает прежний в `finally`.
+4. **Scope** создаёт дочернюю область через учебную DLL и регистрирует зависимости через `IoC.Register`. Фабрики и обычный шаг лежат в общем скоупе, состояние и переопределение скорости — в игровом.
 
-`SpaceBattle.Tests` проверяет наследование и восстановление скоупов,
-порядок команд, работу сгенерированных адаптеров, независимость двух игр,
-завершение боя и обработку принятых команд при остановке потока.
+## Как показать кодогенерацию
+
+Откройте файлы в следующем порядке.
+
+1. `SpaceBattle.Lib/DataType/Adapters/ShipAdapters.txt` перечисляет имена интерфейсов. Откройте рядом `IMovable.cs` и `IRotatable.cs`. Генератор компилирует эти исходники по ссылке из своего проекта.
+2. `AdapterSchemaReader.cs` находит тип по имени. `AdapterBuilder.cs` вызывает `GetProperties()` и определяет доступные get/set. `Templates/property.txt` задаёт форму свойства. `AdapterGenerator.cs` собирает классы и фабрику. Геттер получает значение через `App.Ioc.Resolve` по ключу `Ship.Get`, сеттер запрашивает команду `Ship.Set` и вызывает `Execute()`. Регистрации находятся в `AdapterBindings.cs`.
+3. `SpaceBattle.Lib/DataType/Adapters/SpaceBattle.Adapters.csproj` задаёт входную схему.
+   `SpaceBattle.Lib/Command/CodeGen/Generate.targets` запускает генератор перед компиляцией.
+   После Debug-сборки исходник находится в
+   `SpaceBattle.Lib/DataType/Adapters/obj/Debug/net8.0/ShipAdapters.g.cs`, а собранная библиотека —
+   в `SpaceBattle.Lib/DataType/Adapters/bin/Debug/net8.0/SpaceBattle.Adapters.dll`.
+4. Другая схема, `SpaceBattle.Lib/Command/CommandFactories.txt`, связывает
+   действия с фабриками команд. По ней `CommandRegistryGenerator.cs` формирует реестр, а `GeneratedFileWriter.cs` записывает
+   `SpaceBattle.Lib/obj/Debug/net8.0/CommandFactories.g.cs`. Таблица компилируется
+   вместе с игровыми командами. В этот же файл попадают стратегии из
+   `Strategies/MovementRules.txt`: Standard задаёт шаг в одну единицу, Turbo —
+   в две. `GameBuilder` регистрирует Standard в общем скоупе и подставляет
+   Turbo при создании игры в турборежиме.
+5. В `SpaceBattle.Tests/DataType/ValueChecks.cs` проверяются имя DLL, запись
+   через сгенерированный адаптер и чтение из того же объекта. Через HTTP
+   результат виден в поле `first` у снимка после команды движения.
 
 Запись с практики определила устройство скоупов и генерации. Репозиторий
 [OOAnD_5](https://github.com/mercuriooooooo/OOAnD_5) использован как справочный
 пример архитектуры. Эта версия предназначена для демонстрации через HTTP API.
-
-## Очереди лобби
-
-Для N открытых лобби есть N + 1 очередь: одна общая входная и по одной
-локальной на лобби. Например, три лобби дают четыре очереди.
-Входная и каждая локальная очередь вмещают до 128 ожидающих команд.
-Если очередь заполнена, HTTP API отвечает 429. Сервер поддерживает до 32 открытых лобби.

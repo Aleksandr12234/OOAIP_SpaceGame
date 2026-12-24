@@ -5,4 +5,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../DataType/Adapters/I*.cs" />
+    <EmbeddedResource Include="../../Templates/*.txt" LogicalName="Templates.%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

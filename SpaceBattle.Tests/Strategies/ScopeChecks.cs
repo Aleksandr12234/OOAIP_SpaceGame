@@ -15,12 +15,18 @@ internal static class ScopeChecks
                 new InGameScope(child, new Probe(() =>
                 {
                     Check(IoC.Resolve<int>("shared") == 3 && IoC.Resolve<int>("value") == 2, "Parent fallback and local override");
+                    Check(App.Ioc.Resolve<int>("value") == 2, "Course DLL sees the active child scope");
+                    Func<object[], object> customRead = _ => 42d;
+                    App.Ioc.Resolve<App.ICommand>("IoC.Register", "Ship.Get", customRead).Execute();
+                    var adapter = ShipAdapterFactory.AsMovable(new ShipObject());
+                    Check(adapter.X == 42, "Generated getter resolves the scoped accessor");
                     throw new ApplicationException();
                 })).Execute();
             }
             catch (ApplicationException)
             {
-                restored = ReferenceEquals(IoC.Current, root);
+                restored = ReferenceEquals(IoC.Current, root) &&
+                    ShipAdapterFactory.AsMovable(new ShipObject()).X == 0;
             }
         })).Execute();
         Check(restored && IoC.Current is null, "Scope restored after exception");
