@@ -11,6 +11,7 @@ public static class ServerRuntime
         services.AddSingleton<IGameModule, SpaceBattleModuleFactory>();
         services.AddSingleton<RoomService>();
         services.AddSingleton<ServerQueue>();
+        services.AddSingleton<CommandPipeline>();
         services.AddHostedService<GatewayWorkerHostedService>();
     }
 }

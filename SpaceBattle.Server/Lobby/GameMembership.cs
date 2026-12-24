@@ -7,25 +7,49 @@ public sealed record Seat(Guid GameId, string Token, int Player);
 public sealed class GameMembership(Guid id, GameWorker worker, string? owner) : IDisposable
 {
     private readonly RateLimiter[] _limits = [new(), new()];
-    public bool AcceptRequest(int player) => _limits[player - 1].TryAcquire();
-
+    private readonly object _gate = new();
     private readonly string _hostToken = Token();
+    private LobbyState _state = new WaitingState();
     private SeatOwner? _guest;
     private sealed record SeatOwner(string Token, string? Name);
 
+    public LobbyState State
+    {
+        get { lock (_gate) return _state; }
+    }
+
+    public bool AcceptRequest(int player) => _limits[player - 1].TryAcquire();
     public GameSnapshot[] History() => worker.History();
     public ICommandReceiver Receiver => worker;
-    public void Dispose() => worker.Dispose();
     public Seat Host => new(id, _hostToken, 1);
     public bool HasOpponent => Volatile.Read(ref _guest) is not null;
 
     public Seat? Join(string? account)
     {
-        if (owner is not null && string.Equals(owner, account, StringComparison.OrdinalIgnoreCase))
-            return null;
-        var guest = new SeatOwner(Token(), account);
-        return Interlocked.CompareExchange(ref _guest, guest, null) is null
-            ? new Seat(id, guest.Token, 2) : null;
+        lock (_gate)
+        {
+            var isOwner = owner is not null && string.Equals(owner, account, StringComparison.OrdinalIgnoreCase);
+            if (!_state.CanJoin || isOwner)
+                return null;
+
+            var guest = new SeatOwner(Token(), account);
+            Volatile.Write(ref _guest, guest);
+            _state = _state.OnJoin();
+            return new Seat(id, guest.Token, 2);
+        }
+    }
+
+    internal void OnVictory()
+    {
+        lock (_gate)
+            _state = _state.OnVictory();
+    }
+
+    public void Dispose()
+    {
+        lock (_gate)
+            _state = new ClosedState();
+        worker.Dispose();
     }
 
     public int? Player(string? token, string? account)

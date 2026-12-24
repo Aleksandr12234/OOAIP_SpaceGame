@@ -22,6 +22,10 @@ try {
     $command = @{gameId=$hostSeat.gameId; action="Move"}
     Send "/api/gateway" $command 401
     Send "/api/gateway" $command 409 $session
+    $route = "/games/$($hostSeat.gameId)/commands"
+    $null = Send $route @{token=$hostSeat.token; action="State"} 200
+    $null = Send $route @{token=$hostSeat.token; action="Move"} 409
+    $null = Send $route @{token=$hostSeat.token; action="Rotate"; angle=181} 400
     $guest = Send "/games/$($hostSeat.gameId)/join" @{} 200
     $result = Send "/api/gateway" $command 200 $session
     if ($result.first.x -ne 1 -or $result.sequence -ne 1) { throw "Host command was not delivered" }
@@ -32,6 +36,14 @@ try {
     $history = @(Invoke-RestMethod $historyUrl -WebSession $session | ForEach-Object { $_ })
     if ($history.Count -ne 1 -or $history[0].sequence -ne 1) { throw "Expected one move in game history" }
     if ((Invoke-WebRequest $historyUrl -SkipHttpErrorCheck).StatusCode -ne 401) { throw "History requires a player" }
+    foreach ($turn in 1..3) {
+        $victory = Send $route @{token=$hostSeat.token; action="Fire"} 200
+    }
+    $command.action = "Move"
+    $final = Send "/api/gateway" $command 200 $session
+    if ($victory.winner -ne 1 -or $final.sequence -ne 4 -or $final.first.x -ne 1) {
+        throw "The two command routes disagree about the finished match"
+    }
     Send "/api/logout" @{} 204 $session
     Send "/api/gateway" $command 401 $session
     "PASS account login, seat membership, command delivery, bearer access and logout"
