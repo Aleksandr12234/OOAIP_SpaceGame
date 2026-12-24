@@ -70,7 +70,8 @@ Invoke-RestMethod $route -Method Post -ContentType application/json -Body $move
    `IMovable`. Реальный интерфейс и класс хранения `ShipObject` лежат рядом.
 2. Откройте `SpaceBattle.Lib/Templates/property.txt`. Генератор подставляет
    `double` вместо `{{Type}}` и `X` вместо `{{Name}}`. Сеттер вызывает
-   `ship.Write(nameof(X), value)`. В `Command/CodeGen/CodeGenerator.cs` видна
+   `ship.Write(nameof(X), value)`. В `Command/CodeGen/AdapterSchemaReader.cs` схема разбирается на контракты и свойства.
+   В `Command/CodeGen/AdapterGenerator.cs` видна
    сборка свойств в класс адаптера и методов в фабрику `ShipAdapterFactory`.
    Шаблоны входят в DLL генератора как ресурсы.
 3. `SpaceBattle.Lib/DataType/Adapters/SpaceBattle.Adapters.csproj` задаёт входную схему.
@@ -79,7 +80,7 @@ Invoke-RestMethod $route -Method Post -ContentType application/json -Body $move
    `SpaceBattle.Lib/DataType/Adapters/obj/Debug/net8.0/ShipAdapters.g.cs`, а собранная библиотека —
    в `SpaceBattle.Lib/DataType/Adapters/bin/Debug/net8.0/SpaceBattle.Adapters.dll`.
 4. Другая схема, `SpaceBattle.Lib/Command/CommandFactories.txt`, связывает
-   действия с фабриками команд. По ней та же программа создаёт
+   действия с фабриками команд. По ней `CommandRegistryGenerator.cs` формирует реестр, а `GeneratedFileWriter.cs` записывает
    `SpaceBattle.Lib/obj/Debug/net8.0/CommandFactories.g.cs`. Таблица компилируется
    вместе с игровыми командами. В этот же файл попадают стратегии из
    `Strategies/MovementRules.txt`: Standard задаёт шаг в одну единицу, Turbo —
