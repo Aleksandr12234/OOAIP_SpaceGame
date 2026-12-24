@@ -1,10 +1,13 @@
 await ValueChecks.Run();
+await WorkerFailureChecks.Run();
 CourseLibraryChecks.Run();
 ScopeChecks.Run();
 await CommandChecks.Run();
 await AdapterChecks.Run();
 await WorkerChecks.Run();
 await ActionChecks.Run();
+await LobbyChecks.Run();
+await RecoveryChecks.Run();
 
 internal static class Checks
 {

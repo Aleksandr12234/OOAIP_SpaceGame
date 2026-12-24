@@ -7,11 +7,13 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpaceBattle.Lib", "SpaceBat
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Battle.CodeGen", "SpaceBattle.Lib\Command\CodeGen\Battle.CodeGen.csproj", "{01AE5DC4-CC9E-450F-813C-9B7E28505F07}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Battle.Server", "Common\Server\Battle.Server.csproj", "{07CC6AD4-AEA5-47CD-AA82-DA38DC25DCEE}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpaceBattle.Api", "SpaceBattle.Api\SpaceBattle.Api.csproj", "{07CC6AD4-AEA5-47CD-AA82-DA38DC25DCEE}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpaceBattle.Tests", "SpaceBattle.Tests\SpaceBattle.Tests.csproj", "{82BA9911-CD85-4A64-95C3-F5F718C561D9}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpaceBattle.Adapters", "SpaceBattle.Lib\DataType\Adapters\SpaceBattle.Adapters.csproj", "{1B074D92-7D28-46FE-B142-44AAD5BEAD6F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpaceBattle.Server", "SpaceBattle.Server\SpaceBattle.Server.csproj", "{8C3CE165-7BD5-401D-B490-C21AC71A5327}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -42,6 +44,9 @@ Global
 		{1B074D92-7D28-46FE-B142-44AAD5BEAD6F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{1B074D92-7D28-46FE-B142-44AAD5BEAD6F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{1B074D92-7D28-46FE-B142-44AAD5BEAD6F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8C3CE165-7BD5-401D-B490-C21AC71A5327}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8C3CE165-7BD5-401D-B490-C21AC71A5327}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8C3CE165-7BD5-401D-B490-C21AC71A5327}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8C3CE165-7BD5-401D-B490-C21AC71A5327}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
-
 EndGlobal

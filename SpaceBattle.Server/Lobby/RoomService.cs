@@ -1,0 +1,104 @@
+namespace Battle.Server;
+
+public sealed class RoomService : IDisposable
+{
+    public const int Capacity = 32;
+    private readonly Dictionary<Guid, GameMembership> _games = new();
+    private readonly object _gate = new();
+    private readonly IGameModule _module;
+    private readonly GamePersistence _store;
+    private bool _stopping;
+
+    public RoomService(IGameModule module, GamePersistence? store = null)
+    {
+        _module = module;
+        _store = store ?? new GamePersistence();
+        foreach (var saved in _store.Dump())
+            _games.Add(saved.GameId, new GameMembership(saved, _module, _store));
+    }
+
+    public Seat? Create(bool turbo, string? owner)
+    {
+        lock (_gate)
+        {
+            if (_stopping || _games.Count == Capacity)
+                return null;
+            var seat = Seat.Issue(Guid.NewGuid(), 1);
+            var data = new GameDump(seat.GameId, turbo, seat.Identity(owner), null, GameBuilder.InitialState);
+            AddRooms([data]);
+            return seat;
+        }
+    }
+
+    public int Restore(GameDump[] records)
+    {
+        if (!GamePersistence.CanRestore(records))
+            throw new InvalidDataException("Invalid match dump.");
+        lock (_gate)
+        {
+            var missing = records.Where(r => !_games.ContainsKey(r.GameId)).ToArray();
+            if (_stopping || _games.Count + missing.Length > Capacity)
+                throw new InvalidOperationException("Room capacity exceeded.");
+            AddRooms(missing);
+            return missing.Length;
+        }
+    }
+
+    private void AddRooms(GameDump[] records)
+    {
+        var created = new Dictionary<Guid, GameMembership>();
+        try
+        {
+            foreach (var data in records)
+                created.Add(data.GameId, new GameMembership(data, _module, _store));
+            _store.Save(records);
+        }
+        catch
+        {
+            foreach (var room in created.Values)
+                room.Dispose();
+            throw;
+        }
+        foreach (var (id, room) in created)
+            _games.Add(id, room);
+    }
+
+    internal GameMembership[] All()
+    {
+        lock (_gate)
+            return _games.Values.ToArray();
+    }
+
+    public GameMembership? Find(Guid id)
+    {
+        lock (_gate)
+            return _games.GetValueOrDefault(id);
+    }
+
+    public bool Close(Guid id, string authorization)
+    {
+        GameMembership session;
+        lock (_gate)
+        {
+            if (!_games.TryGetValue(id, out var found) || !found.Close(authorization))
+                return false;
+            session = found;
+            _games.Remove(id);
+        }
+        session.Dispose();
+        return true;
+    }
+
+    public void Dispose()
+    {
+        GameMembership[] sessions;
+        lock (_gate)
+        {
+            _stopping = true;
+            sessions = _games.Values.ToArray();
+            _games.Clear();
+        }
+        foreach (var session in sessions)
+            session.Dispose();
+    }
+}
