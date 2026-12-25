@@ -21,6 +21,7 @@ internal static class RecoveryChecks
                 worker.History().Length == 0, "Failed save rolls back the tick and its actions");
         }
 
+        await Corruption(module);
         var path = Directory.CreateTempSubdirectory("battle-check-");
         try
         {
@@ -48,7 +49,7 @@ internal static class RecoveryChecks
                 var room = rooms.Find(host.GameId)!;
                 guest = room.Join(null)!;
                 var reply = new TaskCompletionSource<GatewayReply>();
-                room.Submit(move, 1, reply);
+                room.Submit(move with { CommandId = 7 }, 1, reply);
                 await room.AdvanceAsync();
                 saved = (await reply.Task).Snapshot!;
                 Check(saved.Tick == 1 && saved.Sequence == 1 && saved.First.X == 2,
@@ -62,6 +63,9 @@ internal static class RecoveryChecks
             var recovered = restarted.Find(host.GameId)!;
             Check(recovered.State is PlayingState && recovered.Player(guest.Token, null) == 2 &&
                 reopened.Dump().Single().State == saved, "Restart restores both seats and the committed world");
+            var replay = new TaskCompletionSource<GatewayReply>();
+            recovered.Submit(move with { CommandId = 7 }, null, replay);
+            Check((await replay.Task).Status == 409, "Command id prevents replay after restart without tick");
             var stale = new TaskCompletionSource<GatewayReply>();
             recovered.Submit(move, 1, stale);
             Check((await stale.Task).Status == 409, "Repeated tick cannot repeat a movement");
@@ -77,5 +81,34 @@ internal static class RecoveryChecks
         {
             path.Delete(recursive: true);
         }
+    }
+
+    private static async Task Corruption(IGameModule module)
+    {
+        var path = Directory.CreateTempSubdirectory("battle-slots-");
+        try
+        {
+            Guid id;
+            Guid other;
+            using (var storage = new GamePersistence(path.FullName))
+            using (var rooms = new RoomService(module, storage))
+            {
+                id = rooms.Create(false, null)!.GameId;
+                other = rooms.Create(false, null)!.GameId;
+                var room = rooms.Find(id)!;
+                room.Join(null);
+                await room.AdvanceAsync();
+                await room.AdvanceAsync();
+            }
+            var directory = Path.Combine(path.FullName, id.ToString("N"));
+            File.WriteAllText(Path.Combine(directory, "A.json"), "{}");
+            using (var storage = new GamePersistence(path.FullName))
+                Check(storage.Dump().Single(x => x.GameId == id).State.Tick == 1,
+                    "Bad digest rolls back only the damaged match to tick one");
+            File.WriteAllText(Path.Combine(directory, "B.json"), "{");
+            using var reopened = new GamePersistence(path.FullName);
+            Check(reopened.Dump().Single().GameId == other, "Other room survives two unreadable slots");
+        }
+        finally { path.Delete(true); }
     }
 }

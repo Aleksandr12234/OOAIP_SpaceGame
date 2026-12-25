@@ -3,7 +3,7 @@ namespace Battle.Core;
 internal sealed class GameState
 {
     public ShipObject[] Ships { get; } = [new(), new()];
-    public int[] Health { get; } = [3, 3];
+    public int[] Health { get; } = [GameRules.MaxHealth, GameRules.MaxHealth];
     public long Sequence { get; set; }
     public int? Winner { get; set; }
 

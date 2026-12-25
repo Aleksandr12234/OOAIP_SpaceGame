@@ -19,14 +19,32 @@ public sealed class GameTickService(RoomService games, ServerSettings settings, 
         foreach (var room in recovered)
             room.WaitForReconnect(settings.ReconnectSeconds);
 
-        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(settings.TickMilliseconds));
-        while (await timer.WaitForNextTickAsync(stoppingToken))
-            await Task.WhenAll(games.All().Select(Advance));
+        var clocks = new List<Task>();
+        try
+        {
+            await foreach (var room in games.Started(stoppingToken))
+            {
+                clocks.RemoveAll(task => task.IsCompletedSuccessfully);
+                clocks.Add(RunClock(room, stoppingToken));
+            }
+        }
+        finally
+        {
+            await Task.WhenAll(clocks);
+        }
     }
 
-    private async Task Advance(GameMembership room)
+    private async Task RunClock(GameMembership room, CancellationToken token)
     {
-        try { await room.AdvanceAsync(); }
-        catch (Exception error) { logger.LogError(error, "Game tick failed"); }
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(settings.TickMilliseconds));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(token) && room.State is not (ClosedState or FinishedState))
+            {
+                try { await room.AdvanceAsync(); }
+                catch (Exception error) { logger.LogError(error, "Game tick failed"); }
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
     }
 }

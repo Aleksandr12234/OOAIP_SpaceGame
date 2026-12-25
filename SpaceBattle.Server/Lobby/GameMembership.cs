@@ -74,7 +74,8 @@ public sealed class GameMembership : IDisposable
             var action = _state.Resolve(order.Action);
             if (action == GameAction.State || _current.State.Winner is not null)
                 reply.SetResult(new GatewayReply(200, _current.State));
-            else if (action is null || _advancing || tick.HasValue && tick != _current.State.Tick + 1 ||
+            else if (order.CommandId <= (order.Player == 1 ? _current.HostCommand : _current.GuestCommand) ||
+                     action is null || _advancing || tick.HasValue && tick != _current.State.Tick + 1 ||
                      _orders.Any(entry => entry.Order.Player == order.Player))
                 reply.SetResult(new GatewayReply(409));
             else
@@ -99,7 +100,7 @@ public sealed class GameMembership : IDisposable
         try
         {
             var orders = batch.Select(item => item.Order).ToArray();
-            var state = await _worker.AdvanceAsync(orders, SaveTick);
+            var state = await _worker.AdvanceAsync(orders, snapshot => SaveTick(snapshot, orders));
             reply = new GatewayReply(200, state);
         }
         catch (Exception error)
@@ -117,12 +118,18 @@ public sealed class GameMembership : IDisposable
             item.Reply.TrySetResult(reply);
     }
 
-    private void SaveTick(GameSnapshot snapshot)
+    private void SaveTick(GameSnapshot snapshot, GameOrder[] orders)
     {
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_state is ClosedState, this);
-            Commit(_current with { State = snapshot });
+            var next = _current with { State = snapshot };
+            foreach (var order in orders.Where(o => o.CommandId.HasValue))
+                next = order.Player == 1 ? next with { HostCommand = order.CommandId!.Value }
+                    : next with { GuestCommand = order.CommandId!.Value };
+            Commit(next);
+            if (snapshot.Winner is not null)
+                _state = _state.OnVictory();
         }
     }
 

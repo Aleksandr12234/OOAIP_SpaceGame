@@ -8,13 +8,24 @@ public sealed class RoomService : IDisposable
     private readonly IGameModule _module;
     private readonly GamePersistence _store;
     private bool _stopping;
+    private readonly System.Threading.Channels.Channel<GameMembership> _started =
+        System.Threading.Channels.Channel.CreateUnbounded<GameMembership>();
+
+    internal IAsyncEnumerable<GameMembership> Started(CancellationToken token) =>
+        _started.Reader.ReadAllAsync(token);
+
+    private void Register(Guid id, GameMembership room)
+    {
+        _games.Add(id, room);
+        _started.Writer.TryWrite(room);
+    }
 
     public RoomService(IGameModule module, GamePersistence? store = null)
     {
         _module = module;
         _store = store ?? new GamePersistence();
         foreach (var saved in _store.Dump())
-            _games.Add(saved.GameId, new GameMembership(saved, _module, _store));
+            Register(saved.GameId, new GameMembership(saved, _module, _store));
     }
 
     public Seat? Create(bool turbo, string? owner)
@@ -60,7 +71,7 @@ public sealed class RoomService : IDisposable
             throw;
         }
         foreach (var (id, room) in created)
-            _games.Add(id, room);
+            Register(id, room);
     }
 
     internal GameMembership[] All()
