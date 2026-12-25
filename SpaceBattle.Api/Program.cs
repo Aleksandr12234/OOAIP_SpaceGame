@@ -43,6 +43,7 @@ builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
 
 var app = builder.Build();
+app.UseStaticFiles();
 app.UseAuthentication();
 app.MapControllers();
 await app.RunAsync();

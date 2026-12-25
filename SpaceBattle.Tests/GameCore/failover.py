@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as folder:
     def start():
         process = subprocess.Popen(
             ["dotnet", str(dll), "--urls", url, "--standbyRetryMs", "50"], cwd=api,
-            env=dict(os.environ, Battle__DataDirectory=folder, Battle__TickMilliseconds="150",
+            env=dict(os.environ, Battle__DataDirectory=folder, Battle__TickMilliseconds="300",
                      Battle__ReconnectSeconds="2", Logging__LogLevel__Default="Warning"))
         processes.append(process)
         return process
@@ -53,12 +53,16 @@ with tempfile.TemporaryDirectory() as folder:
         subprocess.run(["pwsh", "-NoProfile", "-File", str(Path(__file__).with_name("GatewayChecks.ps1")), url],
                        check=True, timeout=40)
         assert standby.poll() is None
+        with urlopen(url + "/play.html", timeout=5) as page:
+            assert b"play.js" in page.read()
         seat = request("/games", turbo=False)
         path = "/games/" + seat["gameId"]
         request(path + "/join", token="")
         route = path + "/commands"
         order = dict(token=seat["token"], action="Move", commandId=1)
         saved = request(route, **order)
+        saved = request(route, token=seat["token"], action="Fire", commandId=2)
+        assert saved["shots"] and saved["first"]["ammo"] == 7
         primary.kill()
         primary.wait()
         ready(standby)
@@ -69,9 +73,15 @@ with tempfile.TemporaryDirectory() as folder:
             raise AssertionError("Replayed command was accepted")
         except HTTPError as error:
             assert error.code == 409
-        order["commandId"] = 2
+        order["commandId"] = 3
         after = request(route, **order)
         assert after["tick"] > state["tick"] and after["first"]["x"] == 2
+        for _ in range(20):
+            if after["second"]["health"] == 2:
+                break
+            time.sleep(.1)
+            after = request(route, token=seat["token"], action="State")
+        assert after["second"]["health"] == 2
         print("PASS automatic takeover, replay protection and next tick")
     finally:
         for process in processes:

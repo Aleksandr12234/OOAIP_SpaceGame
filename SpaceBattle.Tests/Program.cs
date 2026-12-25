@@ -9,6 +9,7 @@ await CommandChecks.Run();
 await AdapterChecks.Run();
 await WorkerChecks.Run();
 await ActionChecks.Run();
+await ResourceChecks.Run();
 await LobbyChecks.Run();
 await RecoveryChecks.Run();
 

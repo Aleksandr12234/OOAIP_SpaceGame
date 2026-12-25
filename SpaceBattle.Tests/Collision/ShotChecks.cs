@@ -19,7 +19,10 @@ internal static class ShotChecks
         await game.Submit(1, GameAction.Rotate, 90)!;
         var miss = await game.Submit(1, GameAction.Fire)!;
         await game.Submit(1, GameAction.Rotate, -90)!;
-        var hit = await game.Submit(1, GameAction.Fire)!;
+        var launch = await game.Submit(1, GameAction.Fire)!;
+        Check(launch.Second.Health == 3 && launch.Shots?.Length == 2, "Shots fly over multiple ticks");
+        await game.AdvanceAsync([], _ => { });
+        var hit = await game.AdvanceAsync([], _ => { });
         Check(miss.Second.Health == 3 && hit.Second.Health == 2 && hit.First.Health == 3,
             "Shot damage depends on geometry and is applied once");
     }

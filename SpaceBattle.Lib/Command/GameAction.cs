@@ -1,3 +1,3 @@
 namespace Battle.Core;
 
-public enum GameAction { Move, Rotate, Fire, State }
+public enum GameAction { Move, Rotate, Fire, State, SwitchWeapon }

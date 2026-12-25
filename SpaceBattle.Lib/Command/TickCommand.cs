@@ -10,10 +10,7 @@ internal sealed class TickCommand(IReadOnlyList<GameOrder> orders, Action<GameSn
     {
         try
         {
-            var result = Advance(IoC.Resolve<GameState>("game"));
-            if (orders.Count > 0)
-                remember(result);
-            Completion.SetResult(result);
+            Completion.SetResult(Advance(IoC.Resolve<GameState>("game")));
         }
         catch (Exception error)
         {
@@ -21,7 +18,7 @@ internal sealed class TickCommand(IReadOnlyList<GameOrder> orders, Action<GameSn
         }
     }
 
-    private GameSnapshot Advance(GameState game)
+    internal GameSnapshot Advance(GameState game)
     {
         var before = game.Snapshot();
         try
@@ -33,8 +30,11 @@ internal sealed class TickCommand(IReadOnlyList<GameOrder> orders, Action<GameSn
                     break;
                 game.Apply(order.Player - 1, order.Action, order.Angle);
             }
+            ProjectileFlight.Advance(game);
             var result = game.Snapshot();
             commit(result);
+            if (orders.Count > 0)
+                remember(result);
             return result;
         }
         catch

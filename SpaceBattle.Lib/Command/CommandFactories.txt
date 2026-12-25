@@ -1,3 +1,4 @@
 Move CreateMove
 Rotate CreateRotate
 Fire CreateFire
+SwitchWeapon CreateSwitchWeapon

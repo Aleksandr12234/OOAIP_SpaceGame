@@ -6,6 +6,7 @@ internal static class LobbyChecks
 {
     public static async Task Run()
     {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         using var games = new RoomService(new SpaceBattleModuleFactory(new GameBuilder()));
         var queue = new ServerQueue();
         using var gateway = new GatewayWorkerHostedService(queue, games);
@@ -33,11 +34,18 @@ internal static class LobbyChecks
             var joins = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => room.Join(null))));
             Check(joins.Count(seat => seat is not null) == 1 && room.State is PlayingState,
                 "Concurrent joins start one match with one guest");
-            await pipeline.Execute(fire);
-            await pipeline.Execute(fire);
-            var victory = await pipeline.Execute(fire);
+            GatewayReply victory = await pipeline.Execute(read);
+            for (var i = 0; i < 3; i++)
+            {
+                var fired = await pipeline.Execute(fire);
+                do
+                {
+                    await Task.Delay(15, timeout.Token);
+                    victory = await pipeline.Execute(read);
+                } while (victory.Snapshot!.Tick < fired.Snapshot!.Tick + 2 && victory.Snapshot.Winner is null);
+            }
             Check(victory.Snapshot?.Winner == 1 && room.State is FinishedState,
-                "Winning command finishes the lobby before returning");
+                "Projectile finishes the lobby during an idle tick");
             var frozen = await pipeline.Execute(fire with { Action = GameAction.Move });
             Check(frozen.Snapshot == victory.Snapshot && room.History().Length == 3,
                 "Finished match returns final state without another turn");
