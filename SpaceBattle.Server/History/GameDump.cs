@@ -16,19 +16,13 @@ public sealed record SeatIdentity(string TokenHash, string? Account)
         (Account is null || Guid.TryParseExact(Account, "N", out _));
 }
 
-public sealed record GameDump(Guid GameId, bool Turbo, SeatIdentity Host, SeatIdentity? Guest, GameSnapshot State)
+public sealed record GameDump(Guid GameId, bool Turbo, SeatIdentity Host, SeatIdentity? Guest, GameSnapshot State,
+    long HostCommand = 0, long GuestCommand = 0)
 {
     internal bool Valid() =>
         GameId != Guid.Empty && Host is { Valid: true } &&
         (Guest is null || Guest.Valid && Guest.TokenHash != Host.TokenHash &&
             !Host.Matches(null, Guest.Account)) &&
-        State is { Sequence: >= 0 and < long.MaxValue, Tick: >= 0 and < long.MaxValue } &&
-        State.Sequence / 2 + State.Sequence % 2 <= State.Tick &&
-        ValidShip(State.First) && ValidShip(State.Second) &&
-        (Guest is not null || State == GameBuilder.InitialState) &&
-        (State.Winner, State.First.Health, State.Second.Health) is
-            (null, > 0, > 0) or (1, > 0, 0) or (2, 0, > 0);
-
-    private static bool ValidShip(ShipSnapshot? ship) => ship is { Heading: >= 0 and < 360, Health: >= 0 and <= 3 }
-        && double.IsFinite(ship.X) && double.IsFinite(ship.Y);
+        HostCommand >= 0 && GuestCommand >= 0 && GameRules.Valid(State) &&
+        (Guest is not null || State == GameBuilder.InitialState);
 }

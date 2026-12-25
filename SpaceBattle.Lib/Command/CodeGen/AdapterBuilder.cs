@@ -13,9 +13,11 @@ internal sealed class AdapterBuilder(Type contract)
 
     private static string RenderProperty(PropertyInfo property)
     {
-        var type = property.PropertyType == typeof(int) ? "int" :
-            property.PropertyType == typeof(double) ? "double" :
-            throw new NotSupportedException(property.ToString());
+        var dataType = property.PropertyType;
+        if (property.GetIndexParameters().Length != 0 || !dataType.IsPrimitive ||
+            dataType == typeof(IntPtr) || dataType == typeof(UIntPtr))
+            throw new NotSupportedException($"Unsupported adapter property {property.DeclaringType}.{property.Name}: {dataType}");
+        var type = "global::" + dataType.FullName;
         var name = property.Name;
         var accessors = new List<string>();
         if (property.CanRead)

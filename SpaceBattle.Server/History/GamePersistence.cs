@@ -1,13 +1,13 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 
 namespace Battle.Server;
 
 public sealed class GamePersistence : IDisposable
 {
-    private readonly object _gate = new();
-    private readonly string? _file;
+    private readonly CheckpointFiles? _files;
     private readonly FileStream? _lease;
-    private Dictionary<Guid, GameDump> _saved = new();
+    private readonly ConcurrentDictionary<Guid, GameDump> _saved = new();
 
     public GamePersistence(string? directory = null)
         : this(directory is null ? null : StorageLease.Open(directory)) { }
@@ -24,14 +24,14 @@ public sealed class GamePersistence : IDisposable
             return;
 
         _lease = lease;
-        _file = Path.Combine(Path.GetDirectoryName(lease.Name)!, "matches.json");
         try
         {
-            var records = File.Exists(_file)
-                ? JsonSerializer.Deserialize<GameDump[]>(File.ReadAllBytes(_file)) : [];
-            if (records is null || !CanRestore(records))
+            _files = new CheckpointFiles(Path.GetDirectoryName(lease.Name)!);
+            var records = _files.Load();
+            if (!CanRestore(records))
                 throw new InvalidDataException("Invalid match checkpoint.");
-            _saved = records.ToDictionary(game => game.GameId);
+            foreach (var record in records)
+                _saved[record.GameId] = record;
         }
         catch
         {
@@ -44,31 +44,24 @@ public sealed class GamePersistence : IDisposable
         records.Length <= RoomService.Capacity && records.All(r => r is not null && r.Valid()) &&
         records.Select(r => r.GameId).Distinct().Count() == records.Length;
 
-    public GameDump[] Dump()
+    public GameDump[] Dump() => _saved.Values.ToArray();
+
+    // GameMembership serializes updates to one game. Different games write independently.
+    internal void Save(params GameDump[] records)
     {
-        lock (_gate)
-            return _saved.Values.ToArray();
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        foreach (var record in records)
+        {
+            _files?.Write(record);
+            _saved[record.GameId] = record;
+        }
     }
 
-    internal void Save(params GameDump[] records) => Update(next =>
+    internal void Remove(Guid id)
     {
-        foreach (var record in records)
-            next[record.GameId] = record;
-    });
-
-    internal void Remove(Guid id) => Update(next => next.Remove(id));
-
-    private void Update(Action<Dictionary<Guid, GameDump>> change)
-    {
-        lock (_gate)
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            var next = new Dictionary<Guid, GameDump>(_saved);
-            change(next);
-            if (_file is not null)
-                WriteJson(_file, next.Values);
-            _saved = next;
-        }
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        _files?.Remove(id);
+        _saved.TryRemove(id, out _);
     }
 
     internal static void WriteJson<T>(string file, T data)
@@ -86,10 +79,7 @@ public sealed class GamePersistence : IDisposable
 
     public void Dispose()
     {
-        lock (_gate)
-        {
-            _disposed = true;
-            _lease?.Dispose();
-        }
+        _disposed = true;
+        _lease?.Dispose();
     }
 }

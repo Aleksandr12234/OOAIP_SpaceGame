@@ -1,6 +1,7 @@
 param([string]$BaseUrl = "http://127.0.0.1:5080")
 $ErrorActionPreference = "Stop"
 $account = @{name = "pilot-" + [guid]::NewGuid().ToString("N"); password = [guid]::NewGuid().ToString()}
+Import-Module Microsoft.PowerShell.Utility
 $session = [Microsoft.PowerShell.Commands.WebRequestSession]::new()
 
 function Send($path, $body, $expected, $webSession = $null, $headers = @{}) {

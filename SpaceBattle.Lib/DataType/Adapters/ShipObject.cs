@@ -8,7 +8,9 @@ internal sealed class ShipObject
     {
         ["X"] = 0d,
         ["Y"] = 0d,
-        ["Heading"] = 0
+        ["Heading"] = 0,
+        ["NextFireTick"] = 0L,
+        ["IsHeavy"] = false
     };
 
     public T Read<T>(string key) => (T)_properties[key];
