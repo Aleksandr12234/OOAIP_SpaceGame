@@ -2,6 +2,7 @@ await ValueChecks.Run();
 await WorkerFailureChecks.Run();
 CourseLibraryChecks.Run();
 ScopeChecks.Run();
+await ScopeChecks.ParallelScopes();
 await CommandChecks.Run();
 await AdapterChecks.Run();
 await WorkerChecks.Run();
