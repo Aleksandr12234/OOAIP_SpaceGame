@@ -3,6 +3,19 @@ using static Checks;
 
 internal static class ScopeChecks
 {
+    public static async Task ParallelScopes()
+    {
+        var values = Enumerable.Range(1, 16).Select(id =>
+            IoC.RunAsync(new Scope(new Dictionary<string, object> { ["id"] = id }), async () =>
+            {
+                await Task.Yield();
+                if (IoC.Resolve<int>("id") != id)
+                    throw new InvalidOperationException("Scope leaked across tasks");
+            }));
+        await Task.WhenAll(values);
+        Check(IoC.Current is null, "Parallel scopes survive await and restore the caller");
+    }
+
     public static void Run()
     {
         var root = new Scope(new Dictionary<string, object> { ["shared"] = 3, ["value"] = 1 });
