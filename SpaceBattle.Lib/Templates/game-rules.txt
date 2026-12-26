@@ -1,0 +1,13 @@
+internal static class GeneratedGameRules
+{
+    public static bool Allows(GameAction action, GameSnapshot world, int slot, int angle)
+    {
+        var ship = slot == 0 ? world.First : world.Second;
+        var enemy = slot == 0 ? world.Second : world.First;
+        return action switch
+        {
+{{Cases}}
+            _ => true
+        };
+    }
+}

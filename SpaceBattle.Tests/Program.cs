@@ -6,6 +6,7 @@ await CommandChecks.Run();
 await AdapterChecks.Run();
 await WorkerChecks.Run();
 await ActionChecks.Run();
+await GameRuleChecks.Run();
 
 internal static class Checks
 {
