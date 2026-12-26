@@ -12,6 +12,7 @@ await ActionChecks.Run();
 await ResourceChecks.Run();
 await LobbyChecks.Run();
 await RecoveryChecks.Run();
+await GameRuleChecks.Run();
 
 internal static class Checks
 {

@@ -46,6 +46,25 @@ public sealed class GamePersistence : IDisposable
 
     public GameDump[] Dump() => _saved.Values.ToArray();
 
+    internal int RoomCount => _files?.Ids().Count() ?? _saved.Count;
+
+    internal Guid[] Arrivals() => _files?.Ids().Where(id => !_saved.ContainsKey(id)).ToArray() ?? [];
+
+    internal GameDump? LoadArrival(Guid id)
+    {
+        var record = _files?.Latest(id);
+        if (record is not null)
+            _saved[id] = record;
+        return record;
+    }
+
+    internal void Transfer(Guid id, string destination)
+    {
+        var files = _files ?? throw new InvalidOperationException("Migration requires disk checkpoints.");
+        files.Move(id, destination);
+        _saved.TryRemove(id, out _);
+    }
+
     // GameMembership serializes updates to one game. Different games write independently.
     internal void Save(params GameDump[] records)
     {

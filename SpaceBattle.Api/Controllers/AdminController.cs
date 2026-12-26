@@ -17,6 +17,23 @@ public sealed class AdminController(GamePersistence store, RoomService games, IC
     [HttpPost("dump")]
     public IResult Dump() => Authorized() ? Results.Ok(store.Dump()) : Results.Unauthorized();
 
+    [HttpPost("games/{id:guid}/transfer")]
+    public IResult Transfer(Guid id)
+    {
+        if (!Authorized())
+            return Results.Unauthorized();
+        try
+        {
+            return games.Transfer(id) is long tick
+                ? Results.Ok(new { gameId = id, tick })
+                : Results.Conflict("The match cannot be transferred now.");
+        }
+        catch (IOException)
+        {
+            return Results.Conflict("The checkpoint directory could not be moved.");
+        }
+    }
+
     [HttpPost("restore")]
     [RequestSizeLimit(1024 * 1024)]
     public IResult Restore(GameDump[] records)
@@ -30,5 +47,6 @@ public sealed class AdminController(GamePersistence store, RoomService games, IC
         }
         catch (InvalidDataException) { return Results.BadRequest("Invalid match dump."); }
         catch (InvalidOperationException) { return Results.Conflict(); }
+        catch (IOException) { return Results.StatusCode(503); }
     }
 }

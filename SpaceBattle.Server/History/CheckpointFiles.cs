@@ -19,6 +19,20 @@ internal sealed class CheckpointFiles(string root)
         GamePersistence.WriteJson(Path.Combine(folder.FullName, name), new Slot(json, Digest(json)));
     }
 
+    public IEnumerable<Guid> Ids() => ListIds(root);
+
+    public static IEnumerable<Guid> ListIds(string directory) =>
+        Directory.EnumerateDirectories(directory).Select(Path.GetFileName)
+            .Where(name => Guid.TryParseExact(name, "N", out _))
+            .Select(name => Guid.ParseExact(name!, "N"));
+
+    public GameDump? Latest(Guid id) => new[] { "A.json", "B.json" }
+        .Select(name => Read(Path.Combine(Folder(id), name), id))
+        .OfType<GameDump>().MaxBy(game => game.State.Tick);
+
+    public void Move(Guid id, string destination) =>
+        Directory.Move(Folder(id), Path.Combine(destination, id.ToString("N")));
+
     public void Remove(Guid id)
     {
         // Rename both slots together. A crash during cleanup cannot resurrect a room.
@@ -43,13 +57,9 @@ internal sealed class CheckpointFiles(string root)
         }
 
         var games = new List<GameDump>();
-        foreach (var path in Directory.EnumerateDirectories(root))
+        foreach (var id in Ids())
         {
-            if (!Guid.TryParseExact(Path.GetFileName(path), "N", out var id))
-                continue;
-            var latest = new[] { "A.json", "B.json" }
-                .Select(name => Read(Path.Combine(path, name), id))
-                .OfType<GameDump>().MaxBy(game => game.State.Tick);
+            var latest = Latest(id);
             if (latest is null)
                 Console.Error.WriteLine($"No valid checkpoint for {id}. Skipping this game.");
             else
