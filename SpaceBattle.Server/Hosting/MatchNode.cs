@@ -17,17 +17,19 @@ public sealed class MatchNode(string? prefix = null, string? clusterDirectory = 
         File.Open(Path.Combine(clusterDirectory, "rooms.lock"),
             FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
 
-    public bool IsRemote(Guid id)
+    public bool IsRemote(Guid id) => prefix is not null && Owner(id) != prefix;
+
+    public string Owner(Guid id)
     {
         if (clusterDirectory is not null)
         {
             var name = id.ToString("N");
-            if (Directory.Exists(Path.Combine(clusterDirectory, prefix!, name)))
-                return false;
-            if (Directory.Exists(Path.Combine(PeerDirectory!, name)))
-                return true;
+            if (Directory.Exists(Path.Combine(clusterDirectory, "a", name)))
+                return "a";
+            if (Directory.Exists(Path.Combine(clusterDirectory, "b", name)))
+                return "b";
         }
 
-        return prefix is not null && !id.ToString("N").StartsWith(prefix, StringComparison.Ordinal);
+        return id.ToString("N")[0] == 'b' ? "b" : "a";
     }
 }

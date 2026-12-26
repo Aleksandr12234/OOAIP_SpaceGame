@@ -4,6 +4,26 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
+if (builder.Configuration.GetValue<bool>("Battle:Gateway"))
+{
+    var root = builder.Configuration["Battle:ClusterDirectory"]
+        ?? throw new InvalidOperationException("Set Battle:ClusterDirectory for the gateway.");
+    builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = ClusterGateway.MaxBodyBytes);
+    builder.Services.AddHttpClient("battle-nodes", client => client.Timeout = TimeSpan.FromSeconds(60))
+        .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false,
+            UseProxy = false,
+            ConnectTimeout = TimeSpan.FromSeconds(1)
+        });
+    var gatewayApp = builder.Build();
+    var gateway = new ClusterGateway(gatewayApp.Services.GetRequiredService<IHttpClientFactory>(), root);
+    gatewayApp.Run(gateway.Forward);
+    await gatewayApp.RunAsync();
+    return;
+}
+
 var node = builder.Configuration["Battle:Node"];
 var protection = builder.Services.AddDataProtection();
 if (node is null)

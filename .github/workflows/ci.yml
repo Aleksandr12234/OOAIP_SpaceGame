@@ -11,10 +11,6 @@ jobs:
           dotnet-version: 8.0.x
       - run: dotnet build Project.sln
       - run: dotnet run --no-build --project SpaceBattle.Tests
-      - run: python3 SpaceBattle.Tests/GameCore/failover.py
-      - name: Test Nginx and two game nodes
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y nginx
-          NGINX_EXE=/usr/sbin/nginx python3 SpaceBattle.Tests/GameCore/balance.py Debug
+      - run: pwsh -NoProfile -File SpaceBattle.Tests/GameCore/FailoverChecks.ps1
+      - run: pwsh -NoProfile -File SpaceBattle.Tests/GameCore/ClusterChecks.ps1 Debug
       - run: pwsh -NoProfile -File SpaceBattle.Tests/Action/RuleInputChecks.ps1
