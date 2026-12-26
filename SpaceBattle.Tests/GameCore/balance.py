@@ -1,6 +1,8 @@
 """Check the real Nginx routes against two active nodes and their standbys."""
 import json
 import sys
+import time
+from urllib.error import HTTPError
 import tempfile
 from http.cookiejar import CookieJar
 from pathlib import Path
@@ -22,6 +24,17 @@ def call(path, body=None, token=None, method=None):
         return response.headers["X-Battle-Upstream"], json.loads(response.read() or "null")
 
 
+def move(path, **order):
+    # A tick already being committed rejects new orders with 409. Never change the ID on retry.
+    for attempt in range(5):
+        try:
+            return call(path, dict(action="Move", **order))
+        except HTTPError as error:
+            if error.code != 409 or attempt == 4:
+                raise
+            time.sleep(.05)
+
+
 with tempfile.TemporaryDirectory() as folder:
     with cluster(Path(folder), tick=200, reconnect=1) as (nodes, proxy):
         credentials = dict(name="test-player", password="test-player-password")
@@ -35,12 +48,12 @@ with tempfile.TemporaryDirectory() as folder:
             path = "/games/" + seat["gameId"]
             server, guest = call(path + "/join", {})
             assert addr == server
-            server, state = call(path + "/commands", dict(token=guest["token"], action="Move", commandId=1))
+            server, state = move(path + "/commands", token=guest["token"], commandId=1)
             assert addr == server and state["second"]["x"] == 7
         call("/api/login", credentials)
         for addr, seat in games[:2]:
             game = seat["gameId"]
-            server, state = call("/api/gateway", dict(gameId=game, action="Move", commandId=1))
+            server, state = move("/api/gateway", gameId=game, commandId=1)
             assert server.endswith(addr) and state["first"]["x"] == 1 and state["sequence"] == 2
             assert call(f"/games/{game}/history")[0] == addr
         if (Path("SpaceBattle.Api/wwwroot/play.html")).is_file():
@@ -55,8 +68,8 @@ with tempfile.TemporaryDirectory() as folder:
         nodes["a", False].wait()
         ready(5081, nodes["a", True])
         for addr, seat in games[:2]:
-            server, state = call("/games/" + seat["gameId"] + "/commands",
-                                 dict(token=seat["token"], action="Move", commandId=2))
-            assert server == addr and state["first"]["x"] == 2
+            server, state = move("/games/" + seat["gameId"] + "/commands",
+                                 token=seat["token"], commandId=2)
+            assert server == addr and state["first"]["x"] == 2 and state["sequence"] == 3
             call("/games/" + seat["gameId"], token=seat["token"], method="DELETE")
         print("PASS A recovered, B continued, both host tokens still work")
