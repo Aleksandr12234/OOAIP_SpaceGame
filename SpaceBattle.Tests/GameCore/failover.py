@@ -24,6 +24,17 @@ def request(path, **body):
         return json.load(reply)
 
 
+def submit(path, **order):
+    # A busy tick may reject the order before it reaches the worker.
+    for attempt in range(6):
+        try:
+            return request(path, **order)
+        except HTTPError as error:
+            if error.code != 409 or attempt == 5:
+                raise
+            time.sleep(.04)
+
+
 def ready(process):
     for _ in range(150):
         assert process.poll() is None, "Server stopped during startup"
@@ -58,7 +69,7 @@ with tempfile.TemporaryDirectory() as folder:
         request(path + "/join", token="")
         route = path + "/commands"
         order = dict(token=seat["token"], action="Move", commandId=1)
-        saved = request(route, **order)
+        saved = submit(route, **order)
         primary.kill()
         primary.wait()
         ready(standby)
@@ -70,7 +81,7 @@ with tempfile.TemporaryDirectory() as folder:
         except HTTPError as error:
             assert error.code == 409
         order["commandId"] = 2
-        after = request(route, **order)
+        after = submit(route, **order)
         assert after["tick"] > state["tick"] and after["first"]["x"] == 2
         print("PASS automatic takeover, replay protection and next tick")
     finally:

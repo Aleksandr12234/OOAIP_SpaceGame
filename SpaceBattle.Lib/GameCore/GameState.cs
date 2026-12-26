@@ -36,6 +36,9 @@ internal sealed class GameState
 
     public void Apply(int slot, GameAction action, int angle)
     {
+        if (!GeneratedGameRules.Allows(action, Snapshot(), slot, angle))
+            return;
+
         var factory = IoC.Resolve<CommandFactory>(action.ToString());
         factory(this, slot, angle).Execute();
         Sequence++;

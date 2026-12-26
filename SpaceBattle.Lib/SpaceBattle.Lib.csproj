@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <DefaultItemExcludes>$(DefaultItemExcludes);DataType/Adapters/**;Command/CodeGen/**;GameCore/Server/**;Server/**</DefaultItemExcludes>
     <BattleGeneratorMode>commands</BattleGeneratorMode>
+    <GameRuleSchema>Strategies/GameRules.txt</GameRuleSchema>
     <BattleRuleSchema>Strategies/MovementRules.txt</BattleRuleSchema>
     <BattleSchema>Command/CommandFactories.txt</BattleSchema>
     <BattleGeneratedFile>CommandFactories.g.cs</BattleGeneratedFile>

@@ -17,3 +17,4 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y nginx
           NGINX_EXE=/usr/sbin/nginx python3 SpaceBattle.Tests/GameCore/balance.py Debug
+      - run: pwsh -NoProfile -File SpaceBattle.Tests/Action/RuleInputChecks.ps1

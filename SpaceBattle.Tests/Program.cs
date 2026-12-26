@@ -9,6 +9,7 @@ await WorkerChecks.Run();
 await ActionChecks.Run();
 await LobbyChecks.Run();
 await RecoveryChecks.Run();
+await GameRuleChecks.Run();
 
 internal static class Checks
 {

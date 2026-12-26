@@ -4,13 +4,17 @@ $account = @{name = "pilot-" + [guid]::NewGuid().ToString("N"); password = [guid
 Import-Module Microsoft.PowerShell.Utility
 $session = [Microsoft.PowerShell.Commands.WebRequestSession]::new()
 
-function Send($path, $body, $expected, $webSession = $null, $headers = @{}) {
+function Send($path, $body, $expected, $webSession = $null, $headers = @{}, [switch]$RetryTickConflict) {
     $options = @{
         Uri = "$BaseUrl$path"; Method = "Post"; ContentType = "application/json"
         Body = ConvertTo-Json $body -Compress; Headers = $headers; SkipHttpErrorCheck = $true
     }
     if ($webSession) { $options.WebSession = $webSession }
-    $response = Invoke-WebRequest @options
+    for ($attempt = 0; $attempt -lt 6; $attempt++) {
+        $response = Invoke-WebRequest @options
+        if (!$RetryTickConflict -or $response.StatusCode -ne 409) { break }
+        Start-Sleep -Milliseconds 40
+    }
     if ($response.StatusCode -ne $expected) { throw "$path returned $($response.StatusCode), expected $expected" }
     if ($response.Content) { return $response.Content | ConvertFrom-Json }
 }
@@ -28,7 +32,8 @@ try {
     $null = Send $route @{token=$hostSeat.token; action="Move"} 409
     $null = Send $route @{token=$hostSeat.token; action="Rotate"; angle=181} 400
     $guest = Send "/games/$($hostSeat.gameId)/join" @{} 200
-    $result = Send "/api/gateway" $command 200 $session
+    $command.commandId = 1
+    $result = Send "/api/gateway" $command 200 $session -RetryTickConflict
     if ($result.first.x -ne 1 -or $result.sequence -ne 1) { throw "Host command was not delivered" }
     $command.action = "State"
     $state = Send "/api/gateway" $command 200 $null @{Authorization="Bearer $($guest.token)"}
@@ -38,7 +43,7 @@ try {
     if ($history.Count -ne 1 -or $history[0].sequence -ne 1) { throw "Expected one move in game history" }
     if ((Invoke-WebRequest $historyUrl -SkipHttpErrorCheck).StatusCode -ne 401) { throw "History requires a player" }
     foreach ($turn in 1..3) {
-        $victory = Send $route @{token=$hostSeat.token; action="Fire"} 200
+        $victory = Send $route @{token=$hostSeat.token; action="Fire"; commandId=$turn + 1} 200 -RetryTickConflict
     }
     $command.action = "Move"
     $final = Send "/api/gateway" $command 200 $session
