@@ -36,7 +36,7 @@ def move(path, **order):
 
 
 with tempfile.TemporaryDirectory() as folder:
-    with cluster(Path(folder), tick=200, reconnect=1) as (nodes, proxy):
+    with cluster(Path(folder), build=sys.argv[1] if len(sys.argv) > 1 else "Release", tick=200, reconnect=1) as (nodes, proxy):
         credentials = dict(name="test-player", password="test-player-password")
         call("/api/accounts", credentials)
         call("/api/login", credentials)
