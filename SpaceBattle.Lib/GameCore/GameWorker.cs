@@ -58,7 +58,8 @@ public sealed class GameWorker : IDisposable
             try
             {
                 var game = IoC.Resolve<GameState>("game");
-                if (action != GameAction.State && game.Winner is null)
+                if (action != GameAction.State && game.Winner is null &&
+                    GeneratedGameRules.Allows(action, game.Snapshot(), slot, angle))
                 {
                     var factory = IoC.Resolve<CommandFactory>(action.ToString());
                     factory(game, slot, angle).Execute();

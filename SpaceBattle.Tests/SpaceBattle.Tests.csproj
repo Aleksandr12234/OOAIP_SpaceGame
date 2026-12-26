@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../SpaceBattle.Lib/SpaceBattle.Lib.csproj" /></ItemGroup>
+  <ItemGroup>
+    <Reference Include="core" HintPath="../Common/core.dll" />
+    <Reference Include="scopes" HintPath="../Common/scopes.dll" />
+  </ItemGroup>
 </Project>

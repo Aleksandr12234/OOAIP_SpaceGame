@@ -11,3 +11,4 @@ jobs:
           dotnet-version: 8.0.x
       - run: dotnet build Project.sln
       - run: dotnet run --no-build --project SpaceBattle.Tests
+      - run: pwsh -NoProfile -File SpaceBattle.Tests/Action/RuleInputChecks.ps1

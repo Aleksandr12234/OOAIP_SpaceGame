@@ -1,0 +1,3 @@
+IMovable
+IRotatable
+IWeapon

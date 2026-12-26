@@ -1,0 +1,4 @@
+internal sealed class {{Adapter}}(ShipObject ship) : {{Contract}}
+{
+{{Properties}}
+}

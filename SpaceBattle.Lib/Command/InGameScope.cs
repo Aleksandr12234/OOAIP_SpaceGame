@@ -5,14 +5,15 @@ public sealed class InGameScope(Scope scope, ICommand command) : ICommand
     public void Execute()
     {
         var previous = IoC.Current;
-        IoC.Set(scope);
+        var handle = App.Ioc.Resolve<object>("IoC.Scope.Current");
+        IoC.Set(scope, scope.Handle);
         try
         {
             command.Execute();
         }
         finally
         {
-            IoC.Set(previous);
+            IoC.Set(previous, handle);
         }
     }
 }
