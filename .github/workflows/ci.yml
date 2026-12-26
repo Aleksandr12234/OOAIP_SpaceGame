@@ -12,3 +12,8 @@ jobs:
       - run: dotnet build Project.sln
       - run: dotnet run --no-build --project SpaceBattle.Tests
       - run: python3 SpaceBattle.Tests/GameCore/failover.py
+      - name: Test Nginx and two game nodes
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y nginx
+          NGINX_EXE=/usr/sbin/nginx python3 SpaceBattle.Tests/GameCore/balance.py Debug
