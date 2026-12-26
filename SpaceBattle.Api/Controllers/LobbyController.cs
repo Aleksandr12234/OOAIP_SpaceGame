@@ -5,8 +5,11 @@ namespace Battle.Api;
 public sealed class LobbyController(RoomService games) : ControllerBase
 {
     [HttpPost]
-    public IResult Create(CreateGame request) =>
-        games.Create(request.Turbo, User.Identity?.Name) is { } seat ? Results.Ok(seat) : Results.StatusCode(503);
+    public IResult Create(CreateGame request)
+    {
+        try { return games.Create(request.Turbo, User.Identity?.Name) is { } seat ? Results.Ok(seat) : Results.StatusCode(503); }
+        catch (IOException) { return Results.StatusCode(503); }
+    }
 
     [HttpPost("{id:guid}/join")]
     public IResult Join(Guid id) =>

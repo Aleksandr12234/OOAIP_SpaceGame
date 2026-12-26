@@ -145,6 +145,19 @@ public sealed class GameMembership : IDisposable
         _current = next;
     }
 
+    internal long? Transfer(string destination)
+    {
+        lock (_gate)
+        {
+            if (_state is not PlayingState || _advancing || _orders.Count != 0)
+                return null;
+
+            _store.Transfer(_current.GameId, destination);
+            _state = new ClosedState();
+            return _current.State.Tick;
+        }
+    }
+
     internal bool Close(string authorization)
     {
         lock (_gate)

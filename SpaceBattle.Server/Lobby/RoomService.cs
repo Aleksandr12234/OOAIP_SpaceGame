@@ -27,7 +27,7 @@ public sealed class RoomService : IDisposable
         _node = node ?? new MatchNode();
         _store = store ?? new GamePersistence();
         var records = _store.Dump();
-        if (records.Any(game => !_node.Owns(game.GameId)))
+        if (records.Any(game => _node.IsRemote(game.GameId)))
             throw new InvalidDataException("This data directory belongs to another node.");
         foreach (var saved in records)
             Register(saved.GameId, new GameMembership(saved, _module, _store));
@@ -37,7 +37,8 @@ public sealed class RoomService : IDisposable
     {
         lock (_gate)
         {
-            if (_stopping || _games.Count == Capacity)
+            using var directoryLock = _node.LockDirectory();
+            if (_stopping || _store.RoomCount >= Capacity)
                 return null;
             var seat = Seat.Issue(_node.NewId(), 1);
             var data = new GameDump(seat.GameId, turbo, seat.Identity(owner), null, GameBuilder.InitialState);
@@ -48,12 +49,14 @@ public sealed class RoomService : IDisposable
 
     public int Restore(GameDump[] records)
     {
-        if (!GamePersistence.CanRestore(records) || records.Any(game => !_node.Owns(game.GameId)))
-            throw new InvalidDataException("Invalid match dump.");
         lock (_gate)
         {
+            using var directoryLock = _node.LockDirectory();
+            if (!GamePersistence.CanRestore(records) || records.Any(game => _node.IsRemote(game.GameId)))
+                throw new InvalidDataException("Invalid match dump.");
+            AcceptArrivals();
             var missing = records.Where(r => !_games.ContainsKey(r.GameId)).ToArray();
-            if (_stopping || _games.Count + missing.Length > Capacity)
+            if (_stopping || _store.RoomCount + missing.Length > Capacity)
                 throw new InvalidOperationException("Room capacity exceeded.");
             AddRooms(missing);
             return missing.Length;
@@ -88,7 +91,47 @@ public sealed class RoomService : IDisposable
     public GameMembership? Find(Guid id)
     {
         lock (_gate)
+        {
+            if (!_games.ContainsKey(id))
+                AcceptArrivals();
             return _games.GetValueOrDefault(id);
+        }
+    }
+
+    internal void AcceptArrivals()
+    {
+        lock (_gate)
+        {
+            if (!_node.MigrationEnabled || _stopping)
+                return;
+            foreach (var id in _store.Arrivals())
+            {
+                if (_store.LoadArrival(id) is { } saved)
+                    Register(id, new GameMembership(saved, _module, _store));
+            }
+        }
+    }
+
+    public long? Transfer(Guid id)
+    {
+        GameMembership room;
+        long? tick;
+        lock (_gate)
+        {
+            using var directoryLock = _node.LockDirectory();
+            var destination = _node.PeerDirectory;
+            if (destination is null || !Directory.Exists(destination) ||
+                CheckpointFiles.ListIds(destination).Count() >= Capacity ||
+                !_games.TryGetValue(id, out var found))
+                return null;
+            room = found;
+            tick = room.Transfer(destination);
+            if (tick is null)
+                return null;
+            _games.Remove(id);
+        }
+        room.Dispose();
+        return tick;
     }
 
     public bool Close(Guid id, string authorization)
@@ -96,6 +139,8 @@ public sealed class RoomService : IDisposable
         GameMembership session;
         lock (_gate)
         {
+            if (!_games.ContainsKey(id))
+                AcceptArrivals();
             if (!_games.TryGetValue(id, out var found) || !found.Close(authorization))
                 return false;
             session = found;

@@ -51,7 +51,8 @@ def cluster(folder, build="Release", tick=1000, reconnect=15):
         for standby in (False, True):
             for name, port in ports.items():
                 env = dict(os.environ, Battle__Node=name, Battle__DataDirectory=str(folder / name),
-                           Battle__KeysDirectory=str(folder / "keys"), Battle__TickMilliseconds=str(tick),
+                           Battle__ClusterDirectory=str(folder), Battle__KeysDirectory=str(folder / "keys"),
+                           Battle__TickMilliseconds=str(tick),
                            Battle__ReconnectSeconds=str(reconnect), Logging__LogLevel__Default="Warning")
                 process = subprocess.Popen(
                     ["dotnet", dll, "--urls", f"http://127.0.0.1:{port}",

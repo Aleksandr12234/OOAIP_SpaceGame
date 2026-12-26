@@ -19,7 +19,7 @@ public sealed class GameTickService(RoomService games, ServerSettings settings, 
         foreach (var room in recovered)
             room.WaitForReconnect(settings.ReconnectSeconds);
 
-        var clocks = new List<Task>();
+        var clocks = new List<Task> { DiscoverArrivals(stoppingToken) };
         try
         {
             await foreach (var room in games.Started(stoppingToken))
@@ -32,6 +32,17 @@ public sealed class GameTickService(RoomService games, ServerSettings settings, 
         {
             await Task.WhenAll(clocks);
         }
+    }
+
+    private async Task DiscoverArrivals(CancellationToken token)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(token))
+                games.AcceptArrivals();
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
     }
 
     private async Task RunClock(GameMembership room, CancellationToken token)
