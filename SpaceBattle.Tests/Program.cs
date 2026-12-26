@@ -1,4 +1,6 @@
+CompositionChecks.Run();
 await ValueChecks.Run();
+await ShotChecks.Run();
 await WorkerFailureChecks.Run();
 CourseLibraryChecks.Run();
 ScopeChecks.Run();
@@ -7,6 +9,7 @@ await CommandChecks.Run();
 await AdapterChecks.Run();
 await WorkerChecks.Run();
 await ActionChecks.Run();
+await ResourceChecks.Run();
 await LobbyChecks.Run();
 await RecoveryChecks.Run();
 await GameRuleChecks.Run();

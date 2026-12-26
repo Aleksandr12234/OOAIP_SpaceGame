@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Орбита · Космический бой</title>
+<link rel="stylesheet" href="play.css">
+<main>
+<header><b>◈ &nbsp; ОРБИТА</b><span id="status">Тренировочный сектор</span><strong id="tick">ТИК 000</strong></header>
+<section id="lobby">
+  <button class="main" id="create">Создать бой</button>
+  <label><input id="turbo" type="checkbox"> Турбо</label>
+  <input id="code" placeholder="Код комнаты" aria-label="Код комнаты" autocomplete="off">
+  <button id="join">Войти в бой</button>
+  <button id="resume" hidden>Вернуться в бой</button>
+</section>
+<section id="room" hidden>
+  <input id="invite" readonly aria-label="Ссылка на бой"><button id="copy">Скопировать ссылку</button>
+  <button id="closeRoom">Закрыть бой</button>
+</section>
+<div class="field">
+  <canvas width="1280" height="640" aria-label="Арена с двумя кораблями"></canvas>
+  <aside id="banner">Создайте комнату или введите код</aside>
+</div>
+<div class="players"><div id="one"></div><div id="two"></div></div>
+<fieldset disabled id="controls">
+  <button data-turn="30">↶ 30°</button><button data-action="Move">Вперёд</button>
+  <button data-turn="-30">↷ 30°</button><button id="weapon" data-action="SwitchWeapon">Сменить оружие</button>
+  <button class="main" id="fire" data-action="Fire">Огонь</button>
+</fieldset>
+<p id="note" role="status">W — движение · A / D — поворот · Q — смена оружия · Пробел — огонь</p>
+<footer><span>✚ &nbsp;Запасы топлива и патронов</span><span>⬢ &nbsp;Астероид блокирует выстрел и наносит урон при столкновении</span></footer>
+</main>
+<script src="play.js"></script>
+</html>

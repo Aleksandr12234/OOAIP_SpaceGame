@@ -40,6 +40,13 @@ public sealed class GameMembership : IDisposable
         get { lock (_gate) return _state; }
     }
 
+    public object View(int player)
+    {
+        lock (_gate)
+            return new { state = _current.State, waiting = _state.CanJoin,
+                lastCommand = player == 1 ? _current.HostCommand : _current.GuestCommand };
+    }
+
     public bool AcceptRequest(int player) => _limits[player - 1].TryAcquire();
     public GameSnapshot[] History() => _worker.History();
 

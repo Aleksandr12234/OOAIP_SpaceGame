@@ -88,10 +88,8 @@ public sealed class GameWorker : ICommandReceiver, IDisposable
                 var game = IoC.Resolve<GameState>("game");
                 if (action != GameAction.State && game.Winner is null)
                 {
-                    game.Apply(slot, action, angle);
-                    var state = game.Snapshot();
-                    remember(state);
-                    Completion.SetResult(state);
+                    var step = new TickCommand([new GameOrder(slot + 1, action, angle)], _ => { }, remember);
+                    Completion.SetResult(step.Advance(game));
                     return;
                 }
                 Completion.SetResult(game.Snapshot());

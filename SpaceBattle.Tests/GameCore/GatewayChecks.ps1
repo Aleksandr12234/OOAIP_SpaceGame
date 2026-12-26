@@ -43,7 +43,11 @@ try {
     if ($history.Count -ne 1 -or $history[0].sequence -ne 1) { throw "Expected one move in game history" }
     if ((Invoke-WebRequest $historyUrl -SkipHttpErrorCheck).StatusCode -ne 401) { throw "History requires a player" }
     foreach ($turn in 1..3) {
-        $victory = Send $route @{token=$hostSeat.token; action="Fire"; commandId=$turn + 1} 200 -RetryTickConflict
+        $launch = Send $route @{token=$hostSeat.token; action="Fire"; commandId=$turn + 1} 200 -RetryTickConflict
+        do {
+            Start-Sleep -Milliseconds 100
+            $victory = Send $route @{token=$hostSeat.token; action="State"} 200
+        } while (!$victory.winner -and $victory.tick -lt ($launch.tick + 2))
     }
     $command.action = "Move"
     $final = Send "/api/gateway" $command 200 $session
