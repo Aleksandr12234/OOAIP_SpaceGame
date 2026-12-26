@@ -4,9 +4,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-  <ItemGroup><ProjectReference Include="../../SpaceBattle.Lib/SpaceBattle.Lib.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../SpaceBattle.Server/SpaceBattle.Server.csproj" /></ItemGroup>
   <ItemGroup>
-    <Reference Include="core" HintPath="../core.dll" />
-    <Reference Include="scopes" HintPath="../scopes.dll" />
+    <Reference Include="core" HintPath="../Common/core.dll" />
+    <Reference Include="scopes" HintPath="../Common/scopes.dll" />
   </ItemGroup>
 </Project>

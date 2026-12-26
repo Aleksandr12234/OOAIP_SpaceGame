@@ -11,9 +11,13 @@ public sealed class GameBuilder
         return new Scope(services);
     }
 
-    public GameWorker Create(bool turbo)
+    public static GameSnapshot InitialState => new GameState().Snapshot();
+
+    public GameWorker Create(bool turbo, GameSnapshot? state = null)
     {
         var game = new GameState();
+        if (state is not null)
+            game.Restore(state);
         var bindings = new Dictionary<string, object> { ["game"] = game };
         if (turbo)
             bindings["movement"] = GeneratedMovementRules.Turbo;
