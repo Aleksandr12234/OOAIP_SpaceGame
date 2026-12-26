@@ -4,7 +4,18 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
+var node = builder.Configuration["Battle:Node"];
+var protection = builder.Services.AddDataProtection();
+if (node is null)
+    protection.UseEphemeralDataProtectionProvider();
+else
+{
+    var keys = builder.Configuration["Battle:KeysDirectory"];
+    if (node is not ("a" or "b") || string.IsNullOrWhiteSpace(keys))
+        throw new InvalidOperationException("Set Battle:Node to a or b and supply Battle:KeysDirectory.");
+    protection.SetApplicationName("SpaceBattle").PersistKeysToFileSystem(Directory.CreateDirectory(keys));
+}
+builder.Services.AddSingleton(new MatchNode(node));
 var directory = builder.Configuration["Battle:DataDirectory"]
     ?? Path.Combine(builder.Environment.ContentRootPath, "server-data");
 var interval = builder.Configuration.GetValue("Battle:TickMilliseconds", 1000);

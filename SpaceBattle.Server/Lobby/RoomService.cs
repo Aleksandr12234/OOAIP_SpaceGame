@@ -7,6 +7,7 @@ public sealed class RoomService : IDisposable
     private readonly object _gate = new();
     private readonly IGameModule _module;
     private readonly GamePersistence _store;
+    private readonly MatchNode _node;
     private bool _stopping;
     private readonly System.Threading.Channels.Channel<GameMembership> _started =
         System.Threading.Channels.Channel.CreateUnbounded<GameMembership>();
@@ -20,11 +21,15 @@ public sealed class RoomService : IDisposable
         _started.Writer.TryWrite(room);
     }
 
-    public RoomService(IGameModule module, GamePersistence? store = null)
+    public RoomService(IGameModule module, GamePersistence? store = null, MatchNode? node = null)
     {
         _module = module;
+        _node = node ?? new MatchNode();
         _store = store ?? new GamePersistence();
-        foreach (var saved in _store.Dump())
+        var records = _store.Dump();
+        if (records.Any(game => !_node.Owns(game.GameId)))
+            throw new InvalidDataException("This data directory belongs to another node.");
+        foreach (var saved in records)
             Register(saved.GameId, new GameMembership(saved, _module, _store));
     }
 
@@ -34,7 +39,7 @@ public sealed class RoomService : IDisposable
         {
             if (_stopping || _games.Count == Capacity)
                 return null;
-            var seat = Seat.Issue(Guid.NewGuid(), 1);
+            var seat = Seat.Issue(_node.NewId(), 1);
             var data = new GameDump(seat.GameId, turbo, seat.Identity(owner), null, GameBuilder.InitialState);
             AddRooms([data]);
             return seat;
@@ -43,7 +48,7 @@ public sealed class RoomService : IDisposable
 
     public int Restore(GameDump[] records)
     {
-        if (!GamePersistence.CanRestore(records))
+        if (!GamePersistence.CanRestore(records) || records.Any(game => !_node.Owns(game.GameId)))
             throw new InvalidDataException("Invalid match dump.");
         lock (_gate)
         {
